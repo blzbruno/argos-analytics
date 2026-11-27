@@ -1,0 +1,86 @@
+{% extends "Auth/layout.html" %}
+
+{% block title %}Ativar verificação em duas etapas{% endblock %}
+
+{% block content %}
+<section id="step-setup">
+    <h1 class="text-2xl font-bold mb-1">Ative a verificação em duas etapas</h1>
+    <p class="text-sm text-base-content/60 mb-6">
+        Escaneie o QR code com um app autenticador (Google Authenticator, 1Password, Authy, Bitwarden…) e digite o código gerado.
+    </p>
+
+    <div class="flex justify-center mb-4">
+        <div class="bg-white p-3 rounded-xl border border-base-300">{{ totp.qr_svg|raw }}</div>
+    </div>
+
+    <details class="collapse collapse-arrow bg-base-200 mb-6">
+        <summary class="collapse-title text-sm font-medium">Não consegue escanear? Digite a chave manualmente</summary>
+        <div class="collapse-content">
+            <p class="text-xs text-base-content/60 mb-2">Conta: {{ account_username }}</p>
+            <code class="block break-all font-mono text-sm bg-base-100 p-3 rounded-lg select-all">{{ totp.secret }}</code>
+        </div>
+    </details>
+
+    <form id="form-confirm" class="space-y-4" novalidate>
+        <input type="text" name="code" id="code" class="input input-bordered w-full text-center text-2xl tracking-[0.5em] font-mono"
+               inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required autofocus>
+        <button type="submit" class="btn btn-primary w-full">
+            <span class="loading loading-spinner loading-sm hidden"></span>
+            Ativar e entrar
+        </button>
+    </form>
+    <div class="mt-4 text-sm">
+        <a href="/login" class="link">Cancelar</a>
+    </div>
+</section>
+
+<section id="step-recovery" class="hidden">
+    <h1 class="text-2xl font-bold mb-1">Guarde seus códigos de recuperação</h1>
+    <p class="text-sm text-base-content/60 mb-4">
+        Cada código funciona uma única vez, caso você perca acesso ao app autenticador. Eles não serão mostrados novamente.
+    </p>
+    <ul id="recovery-codes" class="grid grid-cols-2 gap-2 font-mono text-sm bg-base-200 p-4 rounded-lg mb-4"></ul>
+    <div class="flex gap-2">
+        <button type="button" id="copy-codes" class="btn btn-outline flex-1">Copiar</button>
+        <a href="/" class="btn btn-primary flex-1">Já guardei, continuar</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let recoveryCodes = [];
+
+    document.getElementById('form-confirm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = event.target.querySelector('button[type=submit]');
+        setLoading(button, true);
+        try {
+            const data = await postForm('/api/login/2fa/confirm', { code: document.getElementById('code').value });
+            if (data.status === 'success') {
+                recoveryCodes = data.recovery_codes || [];
+                const list = document.getElementById('recovery-codes');
+                list.innerHTML = '';
+                recoveryCodes.forEach(code => {
+                    const item = document.createElement('li');
+                    item.textContent = code;
+                    list.appendChild(item);
+                });
+                document.getElementById('step-setup').classList.add('hidden');
+                document.getElementById('step-recovery').classList.remove('hidden');
+            } else {
+                Swal.fire({ icon: 'error', title: 'Código inválido', text: data['status-message'] || 'Tente novamente.' });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro de conexão', text: 'Tente novamente em instantes.' });
+        } finally {
+            setLoading(button, false);
+        }
+    });
+
+    document.getElementById('copy-codes').addEventListener('click', async (event) => {
+        await navigator.clipboard.writeText(recoveryCodes.join('\n'));
+        event.target.textContent = 'Copiado!';
+    });
+</script>
+{% endblock %}

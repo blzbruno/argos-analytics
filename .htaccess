@@ -1,0 +1,4 @@
+# Argos must be served with the web server's DocumentRoot pointing to /public.
+# This file only exists to block access to the application source if the
+# repository root is ever exposed by mistake.
+Require all denied

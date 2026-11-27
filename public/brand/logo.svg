@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 48" role="img" aria-label="Argos">
+  <rect x="0" y="0" width="48" height="48" rx="11" fill="#4f46e5"/>
+  <path d="M6 24c4.9-7.9 11-12 18-12s13.1 4.1 18 12c-4.9 7.9-11 12-18 12S10.9 31.9 6 24z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/>
+  <circle cx="24" cy="24" r="6.4" fill="#fff"/>
+  <circle cx="24" cy="24" r="2.6" fill="#4f46e5"/>
+  <text x="60" y="34" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5" fill="#6366f1">Argos</text>
+</svg>

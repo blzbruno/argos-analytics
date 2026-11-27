@@ -1,0 +1,60 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Usuários{% endblock %}
+
+{% block container %}
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-center justify-between mb-4">
+            <h1 class="card-title text-2xl">Lista de Usuários</h1>
+            <a href="/admin/users/new" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-plus mr-1"></i> Adicionar Usuário
+            </a>
+        </div>
+
+        <!-- Filtros -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+            <div class="form-control md:col-span-2">
+                <label class="label"><span class="label-text">Pesquise</span></label>
+                <input type="search" id="busca" class="input input-bordered filtro-users w-full" placeholder="Nome, e-mail ou telefone..." />
+            </div>
+            <div class="form-control">
+                <label class="label"><span class="label-text">Data início</span></label>
+                <input type="date" id="data_inicio" class="input input-bordered filtro-users w-full" />
+            </div>
+            <div class="form-control">
+                <label class="label"><span class="label-text">Data fim</span></label>
+                <input type="date" id="data_fim" class="input input-bordered filtro-users w-full" />
+            </div>
+        </div>
+        <div class="mb-4">
+            <button type="button" id="btn-buscar-users" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar
+            </button>
+        </div>
+
+        <!-- Tabela -->
+        <div class="overflow-x-auto">
+            <table id="tabela-users" class="table table-zebra w-full">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Telefone</th>
+                        <th>Criado em</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="/js/admin/users/list.js"></script>
+{% endblock %}

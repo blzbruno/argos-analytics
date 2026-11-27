@@ -1,0 +1,148 @@
+{% extends "daisyUI/base.html" %}
+
+{% block container %}
+<!--begin::Entry-->
+<div class="min-h-screen bg-base-100">
+    <!--begin::Container-->
+    <div class="container mx-auto px-4 py-6 max-w-5xl">
+        <!--begin::Header Section-->
+        <div class="mb-8">
+            <div class="bg-base-200 rounded-lg p-4">
+                <div>
+                    <h2 class="text-2xl font-semibold mb-2 text-base-content">Minha Conta</h2>
+                    <p class="text-base-content/70">Gerencie suas informações de acesso.</p>
+                </div>
+            </div>
+        </div>
+
+        <!--begin::Main Form Card-->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <form class="form" id="edit" method="post" action="/api/me/update">
+                <div class="card-body p-6">
+                    <!-- Dados de Acesso Section -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-base-content mb-6">Dados de Acesso</h3>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Nome Completo -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Nome Completo:</span>
+                                </label>
+                                <input type="text" name="account_name" id="nome"
+                                       class="input input-bordered w-full focus:input-primary"
+                                       value="{{account_name_user}}" placeholder="Joana Silva" />
+                            </div>
+
+                            <!-- Email -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Email:</span>
+                                </label>
+                                <input type="email" inputmode="email" name="account_username" id="email"
+                                       value="{{account_username_user}}"
+                                       class="input input-bordered w-full focus:input-primary"
+                                       placeholder="voce@empresa.com.br" />
+                            </div>
+
+                            <!-- Telefone -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Telefone:</span>
+                                </label>
+                                <input type="text" name="account_phone" id="phone"
+                                       value="{{account_phone_user}}"
+                                       class="input input-bordered w-full focus:input-primary telefone"
+                                       placeholder="(11) 65265-5448" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Senha Section -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-base-content mb-6">Alterar senha</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" name="password" id="password"
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Digite sua nova senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('password')">
+                                        <i class="fas fa-eye" id="password-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Confirme a Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Confirme a Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" name="cpassword" id="cpassword"
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Confirme sua nova senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('cpassword')">
+                                        <i class="fas fa-eye" id="cpassword-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="card-footer bg-base-200 px-6 py-4">
+                    <div class="flex justify-center">
+                        <button type="submit" id="save-btn" class="btn btn-primary gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!--end::Container-->
+</div>
+<!--end::Entry-->
+{% endblock %}
+
+{% block extra_js_config %}
+<!-- Global Variables -->
+<script>
+    const account_id = "{{id}}";
+</script>
+
+<script src="//cdnjs.cloudflare.com/ajax/libs/jquery.maskedinput/1.4.1/jquery.maskedinput.min.js"></script>
+<script src="/js/me/edit.js"></script>
+
+<script>
+    $(document).ready(function() {
+        jQuery("input.telefone")
+            .mask("(99) 9999-9999?9")
+            .focusout(function (event) {
+                var target, phone, element;
+                target = (event.currentTarget) ? event.currentTarget : event.srcElement;
+                phone = target.value.replace(/\D/g, '');
+                element = $(target);
+                element.unmask();
+                if(phone.length > 10) {
+                    element.mask("(99) 99999-999?9");
+                } else {
+                    element.mask("(99) 9999-9999?9");
+                }
+            });
+    });
+</script>
+{% endblock %}

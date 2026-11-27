@@ -1,0 +1,119 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}{{ project.nome }} — Visão geral{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <span class="text-base-content/70">{{ project.nome }}</span>
+        </div>
+        <h1 class="text-2xl font-bold">{{ project.nome }}</h1>
+        <div class="text-sm text-base-content/60 mt-1">{{ project.dominio ?: 'domínio não configurado' }}</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+        <div class="join">
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="7">7d</button>
+            <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="30">30d</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="90">90d</button>
+        </div>
+        <a href="/projetos/{{ project.id }}/eventos" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="list-tree" class="w-3.5 h-3.5"></i> Catálogo de eventos
+        </a>
+        <a href="/projetos/{{ project.id }}/insights" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="chart-line" class="w-3.5 h-3.5"></i> Insights
+        </a>
+        <a href="/projetos/{{ project.id }}/saude" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Saúde & Anomalias
+        </a>
+        <a href="/projetos/{{ project.id }}/funis/{{ funis[0].id|default(0) }}/editar" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Configurações do projeto
+        </a>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+    <div class="stat">
+        <div class="stat-title">Total de eventos</div>
+        <div class="stat-value text-primary" id="kpi-total-eventos">—</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Usuários únicos ativos</div>
+        <div class="stat-value" id="kpi-usuarios-ativos">—</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Usuários novos</div>
+        <div class="stat-value" id="kpi-usuarios-novos">—</div>
+    </div>
+</div>
+
+<!-- Busca de usuário por nome ou e-mail (autocomplete) -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body py-4">
+        <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm text-base-content/70 whitespace-nowrap">Buscar usuário identificado:</span>
+            <select id="busca-usuario" class="flex-1 min-w-[280px]"></select>
+        </div>
+    </div>
+</div>
+
+<!-- Funis -->
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base">Funis</h2>
+    <button type="button" class="btn btn-primary btn-sm gap-2" onclick="document.getElementById('modalNovoFunil').showModal()">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Funil
+    </button>
+</div>
+
+<div id="funis-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for funil in funis %}
+    <div class="card bg-base-100 shadow" data-funil-id="{{ funil.id }}">
+        <div class="card-body">
+            <h3 class="card-title text-base">{{ funil.nome }}</h3>
+            <div class="funil-preview text-sm text-base-content/60">carregando…</div>
+            <div class="card-actions justify-end mt-2">
+                <button type="button" class="btn btn-ghost btn-sm gap-1 btn-clonar-funil" data-funil-id="{{ funil.id }}">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Clonar
+                </button>
+                <a href="/projetos/{{ project.id }}/funis/{{ funil.id }}" class="btn btn-ghost btn-sm gap-1">
+                    Abrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-sm text-base-content/50 py-4">Nenhum funil cadastrado ainda.</div>
+    {% endfor %}
+</div>
+
+</div>
+
+<!-- Modal "Novo Funil" -->
+<dialog id="modalNovoFunil" class="modal">
+    <div class="modal-box">
+        <h3 class="text-lg font-bold mb-1">Novo funil</h3>
+        <p class="text-sm text-base-content/70 mb-4">Depois de criado, é só configurar as fases na tela de edição.</p>
+        <div class="form-control">
+            <label class="label"><span class="label-text">Nome do funil</span></label>
+            <input type="text" id="nf_nome" class="input input-bordered w-full" placeholder="Ex: Ativação de plano pago">
+        </div>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+            <button type="button" id="btn-criar-funil" class="btn btn-primary">Criar funil</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+{% include 'TrackingUsers/_profile_modal.html' %}
+{% endblock %}
+
+{% block extra_js_config %}
+<link rel="stylesheet" href="/js/plugins/select2/select2.min.css">
+<script src="/js/plugins/select2/select2.full.min.js"></script>
+<script src="/js/tracking/user-profile-modal.js"></script>
+<script src="/js/tracking/project-overview.js"></script>
+{% endblock %}

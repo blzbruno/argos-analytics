@@ -1,0 +1,171 @@
+{% extends "Auth/layout.html" %}
+
+{% block title %}Entrar{% endblock %}
+
+{% block content %}
+<!-- Step 1: e-mail + password -->
+<section id="step-password">
+    <h1 class="text-2xl font-bold mb-1">Entrar</h1>
+    <p class="text-sm text-base-content/60 mb-6">Acesse o painel de analytics.</p>
+
+    <form id="form-password" class="space-y-4" novalidate>
+        <label class="form-control w-full">
+            <span class="label-text font-medium mb-1 block">E-mail</span>
+            <input type="email" name="username" id="username" class="input input-bordered w-full" autocomplete="username" required autofocus>
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text font-medium mb-1 block">Senha</span>
+            <input type="password" name="passwd" id="passwd" class="input input-bordered w-full" autocomplete="current-password" required>
+        </label>
+        <div class="text-right">
+            <button type="button" class="link link-primary text-sm" data-goto="step-forgot">Esqueci minha senha</button>
+        </div>
+        <button type="submit" class="btn btn-primary w-full">
+            <span class="loading loading-spinner loading-sm hidden"></span>
+            Continuar
+        </button>
+    </form>
+</section>
+
+<!-- Step 2: TOTP code -->
+<section id="step-code" class="hidden">
+    <h1 class="text-2xl font-bold mb-1">Verificação em duas etapas</h1>
+    <p class="text-sm text-base-content/60 mb-6" id="code-help">Digite o código de 6 dígitos do seu app autenticador.</p>
+
+    <form id="form-code" class="space-y-4" novalidate>
+        <input type="text" name="code" id="code" class="input input-bordered w-full text-center text-2xl tracking-[0.5em] font-mono"
+               inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <button type="submit" class="btn btn-primary w-full">
+            <span class="loading loading-spinner loading-sm hidden"></span>
+            Verificar
+        </button>
+    </form>
+    <div class="flex justify-between mt-4 text-sm">
+        <button type="button" class="link" data-goto="step-password">Voltar</button>
+        <button type="button" class="link link-primary" id="toggle-recovery">Usar código de recuperação</button>
+    </div>
+</section>
+
+<!-- Forgot password -->
+<section id="step-forgot" class="hidden">
+    <h1 class="text-2xl font-bold mb-1">Redefinir senha</h1>
+    <p class="text-sm text-base-content/60 mb-6">Enviaremos um link para o seu e-mail.</p>
+
+    <form id="form-forgot" class="space-y-4" novalidate>
+        <label class="form-control w-full">
+            <span class="label-text font-medium mb-1 block">E-mail</span>
+            <input type="email" name="email" id="forgot-email" class="input input-bordered w-full" autocomplete="email" required>
+        </label>
+        <button type="submit" class="btn btn-primary w-full">
+            <span class="loading loading-spinner loading-sm hidden"></span>
+            Enviar link
+        </button>
+    </form>
+    <div class="mt-4 text-sm">
+        <button type="button" class="link" data-goto="step-password">Voltar para o login</button>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const steps = ['step-password', 'step-code', 'step-forgot'];
+    let recoveryMode = false;
+
+    /**
+     * Shows one step of the login card and focuses its first input.
+     * @param {string} id
+     */
+    function showStep(id) {
+        steps.forEach(step => document.getElementById(step).classList.toggle('hidden', step !== id));
+        document.querySelector(`#${id} input`)?.focus();
+    }
+
+    document.querySelectorAll('[data-goto]').forEach(button => {
+        button.addEventListener('click', () => showStep(button.dataset.goto));
+    });
+
+    document.getElementById('toggle-recovery').addEventListener('click', (event) => {
+        recoveryMode = !recoveryMode;
+        const input = document.getElementById('code');
+        input.value = '';
+        input.maxLength = recoveryMode ? 11 : 6;
+        input.placeholder = recoveryMode ? 'XXXXX-XXXXX' : '000000';
+        input.inputMode = recoveryMode ? 'text' : 'numeric';
+        input.classList.toggle('tracking-[0.5em]', !recoveryMode);
+        document.getElementById('code-help').textContent = recoveryMode
+            ? 'Digite um dos códigos de recuperação que você salvou ao ativar o 2FA.'
+            : 'Digite o código de 6 dígitos do seu app autenticador.';
+        event.target.textContent = recoveryMode ? 'Usar app autenticador' : 'Usar código de recuperação';
+        input.focus();
+    });
+
+    document.getElementById('form-password').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = event.target.querySelector('button[type=submit]');
+        setLoading(button, true);
+        try {
+            const data = await postForm('/auth', {
+                username: document.getElementById('username').value,
+                passwd: document.getElementById('passwd').value,
+            });
+            if (data.status === 'success') {
+                window.location.href = '/';
+            } else if (data.status === 'twofactors') {
+                if (data.setup) {
+                    window.location.href = '/login/2fa/setup';
+                } else {
+                    showStep('step-code');
+                }
+            } else {
+                Swal.fire({ icon: 'error', title: 'Não foi possível entrar', text: data['status-message'] || 'Dados de login incorretos.' });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro de conexão', text: 'Tente novamente em instantes.' });
+        } finally {
+            setLoading(button, false);
+        }
+    });
+
+    document.getElementById('form-code').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = event.target.querySelector('button[type=submit]');
+        setLoading(button, true);
+        try {
+            const data = await postForm('/api/login/code', { code: document.getElementById('code').value });
+            if (data.status === 'success') {
+                window.location.href = '/';
+            } else {
+                Swal.fire({ icon: 'error', title: 'Código inválido', text: data['status-message'] || 'Tente novamente.' });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro de conexão', text: 'Tente novamente em instantes.' });
+        } finally {
+            setLoading(button, false);
+        }
+    });
+
+    document.getElementById('code').addEventListener('input', (event) => {
+        if (!recoveryMode && event.target.value.replace(/\D/g, '').length === 6) {
+            document.getElementById('form-code').requestSubmit();
+        }
+    });
+
+    document.getElementById('form-forgot').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = event.target.querySelector('button[type=submit]');
+        setLoading(button, true);
+        try {
+            const data = await postForm('/requestpass', { email: document.getElementById('forgot-email').value });
+            Swal.fire({
+                icon: data.status === 'success' ? 'success' : 'error',
+                text: data['status-message'],
+            }).then(() => data.status === 'success' && showStep('step-password'));
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro de conexão', text: 'Tente novamente em instantes.' });
+        } finally {
+            setLoading(button, false);
+        }
+    });
+</script>
+{% endblock %}

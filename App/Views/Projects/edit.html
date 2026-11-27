@@ -1,0 +1,229 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}{{ project.nome }} — Projeto & Funil{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}" data-funnel-id="{{ funnel.id }}" data-uid="{{ project.uid }}" data-tag-base-url="{{ tag_base_url }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a>
+        </div>
+        <h1 class="text-2xl font-bold">{{ project.nome }}</h1>
+        <div class="text-sm text-base-content/60 mt-1">{{ project.dominio ?: 'domínio não configurado' }} — criado em {{ project.created|date('d/m/Y') }}</div>
+        {% if ultimo_evento_em %}
+        <div class="badge badge-success badge-outline gap-2 mt-2" id="badge-ultimo-evento" data-ts="{{ ultimo_evento_em }}">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span> calculando último evento…
+        </div>
+        {% else %}
+        <div class="badge badge-warning badge-outline gap-2 mt-2">
+            <i data-lucide="alert-triangle" class="w-3 h-3"></i> instalação pendente — nenhum evento recebido ainda
+        </div>
+        {% endif %}
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="button" id="btn-clonar-funil" class="btn btn-outline gap-2">
+            <i data-lucide="copy" class="w-4 h-4"></i> Clonar funil
+        </button>
+        <button type="button" id="btn-salvar-projeto" class="btn btn-primary">Salvar alterações</button>
+    </div>
+</div>
+
+<!-- Dados do projeto -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <h2 class="card-title text-base">Dados do projeto</h2>
+        <p class="text-xs text-base-content/60 -mt-2 mb-2">Nome interno e domínio onde o script será instalado.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="form-control">
+                <label class="label"><span class="label-text">Nome do projeto</span></label>
+                <input type="text" id="pr_nome" class="input input-bordered w-full" value="{{ project.nome }}">
+            </div>
+            <div class="form-control">
+                <label class="label"><span class="label-text">URL do projeto</span></label>
+                <input type="text" id="pr_dominio" class="input input-bordered w-full" value="{{ project.dominio }}" placeholder="https://app.seudominio.com.br">
+                <span class="label-text-alt text-base-content/50 mt-1">Usado para validar a origem dos eventos recebidos.</span>
+            </div>
+            <div class="form-control md:col-span-2">
+                <label class="label"><span class="label-text">Clarity Project ID (opcional)</span></label>
+                <input type="text" id="pr_clarity" class="input input-bordered w-full" value="{{ project.clarity_project_id }}" placeholder="Id do projeto no Microsoft Clarity">
+                <span class="label-text-alt text-base-content/50 mt-1">Usado para montar o link de gravação de sessão na lista de leads.</span>
+            </div>
+            <div class="form-control md:col-span-2">
+                <label class="label"><span class="label-text">Domínio raiz para cookie entre subdomínios (opcional)</span></label>
+                <input type="text" id="pr_cookie_dominio" class="input input-bordered w-full" value="{{ project.cookie_root_domain }}" placeholder="example.com">
+                <span class="label-text-alt text-base-content/50 mt-1">Preencha se o snippet for instalado em mais de um subdomínio (ex: example.com e app.example.com) e você quiser manter o mesmo visitante entre eles. Deixe em branco para o comportamento atual (armazenamento isolado por domínio).</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Snippet de instalação -->
+<div class="card bg-base-100 shadow border border-primary/20">
+    <div class="card-body">
+        <span class="badge badge-primary badge-outline mb-2 w-fit">◆ código de instalação</span>
+        <h2 class="card-title text-base">Cole este script no &lt;head&gt; do site</h2>
+        <p class="text-xs text-base-content/60 -mt-2 mb-2">Gerado automaticamente para este projeto — já inclui gravação de sessão (se configurada acima).</p>
+
+        <div class="mockup-code text-xs overflow-x-auto relative">
+            <button type="button" id="btn-copiar-snippet" class="btn btn-xs bg-white text-neutral-900 border-white hover:bg-white/90 hover:text-neutral-900 absolute top-2 right-2">Copiar</button>
+            <pre class="whitespace-pre-wrap px-4 py-2" id="snippet-text">{{ snippet }}</pre>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-3 text-xs text-base-content/60">
+            <div class="flex flex-wrap gap-4">
+                <span>ID do projeto: <b class="font-mono text-base-content" id="txt-uid">{{ project.uid }}</b></span>
+                <span>ID do funil: <b class="font-mono text-base-content">{{ funnel.id }}</b></span>
+                <span>Eventos recebidos: <b class="text-base-content">{{ eventos_30d }}</b> nos últimos 30 dias</span>
+            </div>
+            <button type="button" id="btn-regenerar-uid" class="link link-error text-xs">Regenerar código de instalação</button>
+        </div>
+
+        <p class="text-xs text-base-content/60 mt-2">Pra rastrear eventos deste funil especificamente (quando outro funil do mesmo projeto usa o mesmo nome de evento), informe o ID do funil como 4º parâmetro: <code class="font-mono">argos('track', 'nome_do_evento', {}, {{ funnel.id }})</code>.</p>
+    </div>
+</div>
+
+<!-- Fases do funil -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+                <h2 class="card-title text-base">Fases da jornada</h2>
+                <p class="text-xs text-base-content/60 mt-1">Defina os eventos que marcam cada etapa. O funil é recalculado automaticamente conforme os eventos chegam.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm gap-2 whitespace-nowrap" onclick="document.getElementById('modalImportarFasesJson').showModal()">
+                <i data-lucide="braces" class="w-4 h-4"></i>
+                Preencher via JSON
+            </button>
+        </div>
+
+        <div class="form-control mb-3 max-w-sm">
+            <label class="label"><span class="label-text">Nome do funil</span></label>
+            <input type="text" id="fn_nome" class="input input-bordered w-full" value="{{ funnel.nome }}">
+        </div>
+
+        <div id="phase-list" class="flex flex-col gap-2">
+            {% for fase in funnel.fases %}
+            <div class="flex items-center gap-3 bg-base-200 rounded-lg p-3 phase-row" data-phase-id="{{ fase.id }}">
+                <div class="flex flex-col">
+                    <button type="button" class="btn btn-ghost btn-xs px-1 btn-move-up" title="Mover para cima"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
+                    <button type="button" class="btn btn-ghost btn-xs px-1 btn-move-down" title="Mover para baixo"><i data-lucide="chevron-down" class="w-3 h-3"></i></button>
+                </div>
+                <div class="badge badge-neutral phase-index">{{ loop.index }}</div>
+                <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input type="text" class="input input-bordered input-sm phase-nome" placeholder="Nome da fase" value="{{ fase.nome }}">
+                    <input type="text" class="input input-bordered input-sm font-mono phase-event" placeholder="nome_do_evento" value="{{ fase.event_name }}">
+                </div>
+                {% if fase.nunca_recebido %}
+                <span class="badge badge-warning badge-sm whitespace-nowrap gap-1"><i data-lucide="alert-triangle" class="w-3 h-3"></i> nunca recebido</span>
+                {% else %}
+                <span class="badge badge-success badge-outline badge-sm whitespace-nowrap">{{ fase.eventos_30d }} eventos</span>
+                {% endif %}
+                <button type="button" class="btn btn-ghost btn-sm btn-square btn-remove-phase text-error" title="Remover fase"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            {% if not loop.last %}
+            <div class="flex items-center gap-2 pl-14 text-xs text-base-content/50 phase-connector">
+                <span class="w-px h-3 bg-base-300"></span>
+                {% if transicoes[loop.index0] is defined and transicoes[loop.index0].tempo_medio_formatado %}
+                depois de, em média, {{ transicoes[loop.index0].tempo_medio_formatado }}
+                {% else %}
+                conectando à próxima fase
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <button type="button" id="btn-add-fase" class="btn btn-outline btn-dashed w-full mt-3 gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Adicionar fase
+        </button>
+    </div>
+</div>
+
+<!-- Modal "Preencher fases via JSON" -->
+<dialog id="modalImportarFasesJson" class="modal">
+    <div class="modal-box max-w-2xl">
+        <h3 class="text-lg font-bold mb-1">Preencher fases via JSON</h3>
+        <p class="text-sm text-base-content/70 mb-3">
+            Cole um array de fases no formato abaixo e clique em Inserir — isso <b class="text-base-content">substitui</b> todas
+            as fases atuais da lista. Nada é salvo de fato até você clicar em "Salvar alterações".
+        </p>
+        <div class="mockup-code text-xs overflow-x-auto mb-3">
+            <pre class="px-4 py-1"><code>[</code></pre>
+            <pre class="px-4 py-1"><code>  { "nome": "Cadastro", "event_name": "signup" },</code></pre>
+            <pre class="px-4 py-1"><code>  { "nome": "Ativação", "event_name": "primeira_acao" },</code></pre>
+            <pre class="px-4 py-1"><code>  { "nome": "Conversão", "event_name": "compra" }</code></pre>
+            <pre class="px-4 py-1"><code>]</code></pre>
+        </div>
+        <div class="form-control">
+            <textarea id="json_fases" class="textarea textarea-bordered w-full font-mono text-xs" rows="8" placeholder='[{"nome": "Cadastro", "event_name": "signup"}]'></textarea>
+        </div>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+            <button type="button" id="btn-inserir-fases-json" class="btn btn-primary">Inserir</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<!-- Como alimentar os eventos -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <h2 class="card-title text-base">Como alimentar os eventos</h2>
+        <p class="text-xs text-base-content/60 -mt-2 mb-2">
+            Depois de instalar o script acima, dispare cada evento no momento em que a ação acontece na sua página —
+            o nome precisa ser <b class="text-base-content">idêntico</b> ao configurado em cada fase. O 4º parâmetro
+            (<b class="text-base-content">{{ funnel.id }}</b>, o ID deste funil) só é obrigatório se outro funil do
+            mesmo projeto usar o mesmo nome de evento em outra fase — sem ele, o evento é atribuído ao funil mais
+            antigo do projeto.
+        </p>
+
+        <div class="mockup-code text-xs overflow-x-auto mb-3 relative">
+            <button type="button" id="btn-copiar-eventos-exemplo" class="btn btn-xs bg-white text-neutral-900 border-white hover:bg-white/90 hover:text-neutral-900 absolute top-2 right-2">Copiar</button>
+            <div id="eventos-exemplo-text">
+            {% for fase in funnel.fases %}
+            <pre class="px-4 py-1"><code>// fase {{ loop.index }}: {{ fase.nome }}</code></pre>
+            <pre class="px-4 py-1"><code>argos('track', '{{ fase.event_name }}', {}, {{ funnel.id }});</code></pre>
+            <pre class="px-4 py-1"><code></code></pre>
+            {% endfor %}
+            <pre class="px-4 py-1"><code>// quando o usuário concluir a ação da primeira fase</code></pre>
+            <pre class="px-4 py-1"><code>argos('track', '{{ funnel.fases[0].event_name ?? 'signup' }}', {}, {{ funnel.id }});</code></pre>
+            <pre class="px-4 py-1"><code></code></pre>
+            <pre class="px-4 py-1"><code>// evento com dados extras (opcional)</code></pre>
+            <pre class="px-4 py-1"><code>argos('track', '{{ funnel.fases[1].event_name ?? 'primeira_acao' }}', { plano: 'pro' }, {{ funnel.id }});</code></pre>
+            <pre class="px-4 py-1"><code></code></pre>
+            <pre class="px-4 py-1"><code>// quando o usuário se identificar (nome/e-mail), para ligar</code></pre>
+            <pre class="px-4 py-1"><code>// o histórico anônimo dele a partir daqui</code></pre>
+            <pre class="px-4 py-1"><code>argos('identify', { email: 'usuario@email.com', nome: 'Fulano da Silva' });</code></pre>
+            </div>
+        </div>
+
+        <p class="text-xs text-base-content/60">Chame <b class="text-base-content">argos('track', ...)</b> em cliques, envios de formulário ou qualquer ação relevante.</p>
+        <p class="text-xs text-base-content/60">Um evento de <b class="text-base-content">pageview</b> já é disparado automaticamente — não precisa chamar manualmente.</p>
+    </div>
+</div>
+
+<!-- Prompt para instrumentar o funil via Claude Code -->
+<div class="card bg-base-100 shadow border border-secondary/20">
+    <div class="card-body">
+        <span class="badge badge-secondary badge-outline mb-2 w-fit">◆ automação</span>
+        <h2 class="card-title text-base">Prompt para instrumentar o funil com Claude Code</h2>
+        <p class="text-xs text-base-content/60 -mt-1 mb-3">
+            Cole este prompt no Claude Code, dentro do repositório da landing page/checkout que você quer rastrear —
+            ele mapeia o funil sozinho, planeja onde inserir cada evento e, depois de aprovado, insere os eventos
+            no código e devolve o JSON pronto pra colar no card acima.
+        </p>
+        <button type="button" id="btn-copiar-prompt-funil" class="btn btn-outline btn-sm gap-2 w-fit">
+            <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+            Copiar prompt
+        </button>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/tracking/project-edit.js"></script>
+{% endblock %}

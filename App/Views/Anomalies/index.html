@@ -1,0 +1,132 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Saúde & Anomalias — {{ project.nome }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}" data-funil-inicial="{{ funil_inicial ?: '' }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> / <span class="text-base-content/70">Saúde & Anomalias</span>
+        </div>
+        <h1 class="text-2xl font-bold">Saúde & Anomalias</h1>
+        <div class="text-sm text-base-content/60 mt-1">Rage clicks e erros de JavaScript detectados automaticamente</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+        <select id="filtro-funil" class="select select-bordered select-sm">
+            <option value="">Todos os funis</option>
+            {% for funil in funis %}
+            <option value="{{ funil.id }}">{{ funil.nome }}</option>
+            {% endfor %}
+        </select>
+        <div class="join">
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="1">24h</button>
+            <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="7">7d</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="30">30d</button>
+        </div>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            ⚠ Rage clicks
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Soma de ocorrências de rage click (3+ cliques no mesmo ponto em menos de 1,5s) de todos os grupos no período — não é o número de sessões afetadas."></i>
+        </div>
+        <div class="stat-value text-warning" id="kpi-rage-clicks">—</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            ⚠ Erros de JS (únicos)
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Quantidade de erros distintos (agrupados por mensagem + arquivo + linha) no período. O total de ocorrências aparece na descrição abaixo."></i>
+        </div>
+        <div class="stat-value text-error" id="kpi-erros-unicos">—</div>
+        <div class="stat-desc" id="kpi-erros-ocorrencias"></div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Taxa de erro média
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Ocorrências de erro de JS dividido pelo total de eventos recebidos no projeto no período (qualquer tipo de evento, não só páginas vistas). Com um funil selecionado, os dois números ficam restritos a quem passou por ele."></i>
+        </div>
+        <div class="stat-value" id="kpi-taxa-erro">—</div>
+        <div class="stat-desc">dos eventos recebidos</div>
+    </div>
+</div>
+
+<!-- Feed de alertas -->
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base flex items-center gap-1.5">
+        Feed de alertas
+        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Rage clicks e erros de JS com severidade Aviso (mais de 10 ocorrências) ou Crítico (mais de 100 ocorrências ou mais de 50 pessoas afetadas), mais um alerta quando um erro relevante está concentrado (80%+ dos casos) num único navegador. Mostra só os 20 mais graves/recentes."></i>
+    </h2>
+    <span class="text-xs text-base-content/50">Mais relevantes primeiro</span>
+</div>
+<div id="feed-list" class="flex flex-col gap-2">
+    <div class="text-sm text-base-content/50 py-4">Carregando…</div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <!-- Ranking de rage clicks -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm flex items-center gap-1.5">
+                Ranking de rage clicks
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Cada linha é um elemento clicável + página. &quot;Sessões&quot; aqui conta visitantes únicos (identificados ou anônimos), não sessões de navegador distintas."></i>
+            </h3>
+            <div class="flex flex-wrap gap-2 mb-2">
+                <select id="rc-filtro-url" class="select select-bordered select-sm">
+                    <option value="">Página: Todas</option>
+                </select>
+                <select id="rc-ordenar" class="select select-bordered select-sm">
+                    <option value="ocorrencias">Ordenar: Mais frequentes</option>
+                    <option value="sessoes">Ordenar: Mais sessões</option>
+                </select>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead><tr><th>Elemento</th><th>Ocorrências</th><th>Sessões</th></tr></thead>
+                    <tbody id="rage-clicks-tbody"><tr><td colspan="3" class="text-center text-base-content/50 py-4">Carregando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Erros de JS agrupados -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm flex items-center gap-1.5">
+                Erros de JavaScript (agrupados)
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Cada linha é uma combinação de mensagem + arquivo + linha. Erros de script cross-origin sem detalhe e a partir do 6º erro na mesma sessão de navegador não são capturados."></i>
+            </h3>
+            <div class="flex flex-wrap gap-2 mb-2">
+                <select id="err-filtro-severidade" class="select select-bordered select-sm">
+                    <option value="">Severidade: Todas</option>
+                    <option value="crit">Crítico</option>
+                    <option value="warn">Aviso</option>
+                </select>
+                <select id="err-ordenar" class="select select-bordered select-sm">
+                    <option value="ocorrencias">Ordenar: Mais ocorrências</option>
+                    <option value="ultima_ocorrencia">Ordenar: Mais recentes</option>
+                </select>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead><tr><th>Erro</th><th>Ocorrências</th><th>Usuários</th></tr></thead>
+                    <tbody id="js-errors-tbody"><tr><td colspan="3" class="text-center text-base-content/50 py-4">Carregando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/tracking/user-profile-modal.js"></script>
+<script src="/js/tracking/anomalies-dashboard.js"></script>
+{% endblock %}

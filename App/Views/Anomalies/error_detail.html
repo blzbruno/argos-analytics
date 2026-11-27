@@ -1,0 +1,140 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Erro — {{ detalhe.message }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}" data-message="{{ detalhe.message }}" data-source="{{ detalhe.source }}" data-line="{{ detalhe.line }}">
+
+<div>
+    <div class="text-xs text-base-content/50 mb-1">
+        <a href="/projetos" class="link link-hover">Projetos</a> /
+        <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> /
+        <a href="/projetos/{{ project.id }}/saude" class="link link-hover">Saúde & Anomalias</a> /
+        <span class="text-base-content/70">Erro</span>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap">
+        <h1 class="text-xl font-bold">{{ detalhe.message }}</h1>
+        {% if detalhe.severidade == 'crit' %}
+        <span class="badge badge-error gap-1">Crítico</span>
+        {% elseif detalhe.severidade == 'warn' %}
+        <span class="badge badge-warning gap-1">Aviso</span>
+        {% endif %}
+    </div>
+    <div class="text-sm text-base-content/60 font-mono mt-1">
+        {{ detalhe.origem }} · primeira ocorrência {{ detalhe.kpis.primeira_ocorrencia|date('d/m/Y H:i') }} · última {{ detalhe.kpis.ultima_ocorrencia|date('d/m/Y H:i') }}
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+    <div class="stat">
+        <div class="stat-title">Ocorrências (7d)</div>
+        <div class="stat-value">{{ detalhe.kpis.ocorrencias }}</div>
+        <div class="stat-desc">tendência: {{ detalhe.kpis.tendencia }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Usuários afetados</div>
+        <div class="stat-value">{{ detalhe.kpis.usuarios }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Página mais afetada</div>
+        <div class="stat-value text-base" style="font-size:16px">{{ detalhe.kpis.pagina_mais_afetada ?: '—' }}</div>
+        <div class="stat-desc">{{ detalhe.kpis.pagina_mais_afetada_pct }}% das ocorrências</div>
+    </div>
+</div>
+
+<!-- Timeline -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="card-title text-sm">Ocorrências ao longo do tempo</h3>
+            <select id="timeline-periodo" class="select select-bordered select-sm">
+                <option value="7">Últimos 7 dias</option>
+                <option value="1">Últimas 24h</option>
+                <option value="30">Últimos 30 dias</option>
+            </select>
+        </div>
+        <div id="timeline-chart" class="flex items-end gap-1 h-24">
+            {% for ponto in detalhe.timeline %}
+            <div class="flex-1 bg-primary rounded-t" style="height: {{ (ponto.ocorrencias / (detalhe.timeline|reduce((max, p) => p.ocorrencias > max ? p.ocorrencias : max, 1)) * 100)|round }}%" title="{{ ponto.dia|date('d/m') }}: {{ ponto.ocorrencias }}"></div>
+            {% else %}
+            <div class="text-sm text-base-content/50">Sem dados no período.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Stack trace -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <h3 class="card-title text-sm mb-2">Stack trace</h3>
+        {% if detalhe.stack_trace %}
+        <pre class="mockup-code text-xs overflow-x-auto"><code>{{ detalhe.stack_trace }}</code></pre>
+        {% else %}
+        <p class="text-sm text-base-content/50">Nenhum stack trace disponível pra este erro.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <!-- Navegadores afetados -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm mb-2">Navegadores afetados</h3>
+            <div class="flex flex-col gap-3">
+                {% set totalNav = detalhe.navegadores|reduce((total, n) => total + n.ocorrencias, 0) %}
+                {% for n in detalhe.navegadores %}
+                {% set pct = totalNav > 0 ? (n.ocorrencias / totalNav * 100)|round(1) : 0 %}
+                <div>
+                    <div class="flex justify-between text-xs mb-1"><span>{{ n.navegador }}</span><span class="font-mono">{{ pct }}%</span></div>
+                    <div class="h-1.5 bg-base-200 rounded overflow-hidden"><div class="h-full bg-primary" style="width: {{ pct }}%"></div></div>
+                </div>
+                {% else %}
+                <p class="text-sm text-base-content/50">Sem dados.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sessões afetadas -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm mb-2">Sessões afetadas</h3>
+            <div class="flex flex-col">
+                {% for s in detalhe.sessoes %}
+                <div class="flex items-center gap-3 py-2 border-b border-base-200 last:border-0">
+                    <div class="avatar placeholder">
+                        <div class="bg-neutral text-neutral-content rounded-full w-7 h-7 flex items-center justify-center">
+                            <span class="text-xs whitespace-nowrap">{{ s.email ? s.email|slice(0,2)|upper : '●●' }}</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-mono truncate">{{ s.email ?: ('anônimo · ' ~ s.anonymous_id|slice(0,8)) }}</div>
+                        <div class="text-xs text-base-content/50">{{ s.url }} · {{ s.ultima_ocorrencia|date('d/m H:i') }}</div>
+                    </div>
+                    {% if s.tracking_user_id %}
+                    <a href="#" onclick="abrirPerfilUsuario({{ project.id }}, {{ s.tracking_user_id }}); return false;" class="link link-primary text-xs whitespace-nowrap">Ver perfil →</a>
+                    {% elseif s.sessao_url %}
+                    <a href="{{ s.sessao_url }}" target="_blank" rel="noopener" class="link link-primary text-xs whitespace-nowrap">Ver gravação →</a>
+                    {% else %}
+                    <span class="text-xs text-base-content/40">indisponível</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-sm text-base-content/50">Nenhuma sessão registrada no período.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% include 'TrackingUsers/_profile_modal.html' %}
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/tracking/user-profile-modal.js"></script>
+<script src="/js/tracking/anomaly-error-detail.js"></script>
+{% endblock %}

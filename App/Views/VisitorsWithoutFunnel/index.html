@@ -1,0 +1,122 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Visitantes sem funil — {{ project.nome }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}" data-funnel-id="{{ funnel.id }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> /
+            <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> /
+            <a href="/projetos/{{ project.id }}/funis/{{ funnel.id }}" class="link link-hover">{{ funnel.nome }}</a> /
+            <span class="text-base-content/70">Visitantes sem funil</span>
+        </div>
+        <h1 class="text-2xl font-bold">Visitantes sem nenhum evento de funil</h1>
+        <div class="text-sm text-base-content/60 mt-1 max-w-xl">
+            Pessoas que visitaram o site mas nunca dispararam o primeiro evento configurado
+            (<span class="font-mono">{{ funnel.fases[0].event_name }}</span>) — o vazamento que acontece antes da fase 1.
+        </div>
+    </div>
+    <div class="join">
+        <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="7">7d</button>
+        <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="30">30d</button>
+        <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="90">90d</button>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+    <div class="stat">
+        <div class="stat-title">Visitantes sem funil</div>
+        <div class="stat-value" id="kpi-count">—</div>
+        <div class="stat-desc" id="kpi-pct"></div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Total de visitantes (período)</div>
+        <div class="stat-value" id="kpi-total">—</div>
+        <div class="stat-desc" id="kpi-entraram"></div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Páginas vistas / visita</div>
+        <div class="stat-value" id="kpi-paginas">—</div>
+        <div class="stat-desc">média deste grupo</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">vs. período anterior</div>
+        <div class="stat-value" id="kpi-delta">—</div>
+        <div class="stat-desc" id="kpi-delta-desc"></div>
+    </div>
+</div>
+
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base">Perfil deste grupo</h2>
+    <span class="text-xs text-base-content/50">Ajuda a entender de onde vêm e por que não avançam</span>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm">Página de entrada mais comum</h3>
+            <div id="entradas-list" class="flex flex-col gap-3 mt-1">
+                <span class="text-sm text-base-content/50">Carregando…</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm">Origem do tráfego</h3>
+            <div id="origem-list" class="flex flex-col gap-3 mt-1">
+                <span class="text-sm text-base-content/50">Carregando…</span>
+            </div>
+            <div id="origem-callout"></div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm">Dispositivo & navegador</h3>
+            <div class="grid grid-cols-2 gap-2 mt-1" id="dispositivo-grid">
+                <span class="text-sm text-base-content/50 col-span-2">Carregando…</span>
+            </div>
+            <div id="dispositivo-callout"></div>
+        </div>
+    </div>
+</div>
+
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base">Amostra de sessões</h2>
+    <span class="text-xs text-base-content/50">Não é a lista completa — foco em sessões que ajudam a entender o comportamento</span>
+</div>
+
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-wrap gap-2 mb-2">
+            <select id="amostra-criterio" class="select select-bordered select-sm">
+                <option value="mais_longas">Critério: Sessões mais longas</option>
+                <option value="com_rage_click">Critério: Com rage click</option>
+                <option value="aleatorias">Critério: Aleatórias</option>
+                <option value="mais_paginas">Critério: Mais páginas vistas</option>
+            </select>
+            <select id="amostra-origem" class="select select-bordered select-sm">
+                <option value="">Origem: Todas</option>
+            </select>
+        </div>
+        <div id="amostra-list" class="flex flex-col">
+            <span class="text-sm text-base-content/50 py-4">Carregando…</span>
+        </div>
+    </div>
+</div>
+
+{% include 'TrackingUsers/_profile_modal.html' %}
+{% include 'common/_session_detail_modal.html' %}
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/tracking/user-profile-modal.js"></script>
+<script src="/js/tracking/session-detail-modal.js"></script>
+<script src="/js/tracking/visitors-without-funnel.js"></script>
+{% endblock %}

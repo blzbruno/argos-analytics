@@ -1,0 +1,103 @@
+<!-- Modal de Detalhes da Sessão — populada 100% client-side (public/js/tracking/session-detail-modal.js)
+     a partir dos dados já presentes na linha clicada (sem round-trip ao servidor). Funciona
+     tanto pra visitantes anônimos quanto identificados: "Ver perfil completo →" só aparece
+     quando há tracking_user_id (reaproveita a mesma modalPerfilUsuario de TrackingUsers/_profile_modal.html
+     por baixo, via abrirPerfilUsuario). Reutilizada em FunnelDashboard (Leads do funil) e
+     VisitorsWithoutFunnel (Amostra de sessões). -->
+<dialog id="modalDetalhesSessao" class="modal">
+    <div class="modal-box w-11/12 max-w-6xl">
+        <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3">✕</button></form>
+
+        <div class="flex items-center gap-3 mb-4">
+            <div class="avatar placeholder">
+                <div class="bg-neutral text-neutral-content rounded-full w-11 h-11 flex items-center justify-center">
+                    <span id="mds-iniciais" class="text-sm whitespace-nowrap"></span>
+                </div>
+            </div>
+            <div class="min-w-0 flex-1">
+                <div id="mds-nome" class="font-semibold truncate"></div>
+                <div id="mds-subtitulo" class="text-xs text-base-content/50"></div>
+            </div>
+            <span id="mds-gravacao-wrap" class="hidden shrink-0">
+                <a id="mds-btn-gravacao" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-primary gap-2">
+                    <i data-lucide="video" class="w-3.5 h-3.5"></i> Ver gravação →
+                </a>
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40 ml-1 align-middle" data-tip="Abre a gravação no Clarity — a sessão mais recente conhecida da pessoa (Leads do funil) ou exatamente esta sessão (Amostra de sessões)."></i>
+            </span>
+        </div>
+
+        <div id="mds-funil-bloco" class="mb-4 hidden">
+            <div class="text-xs font-medium text-base-content/60 mb-1.5 flex items-center gap-1">
+                Status no funil
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Fase de maior ordem que a pessoa alcançou dentro do período selecionado na tela. &quot;Parado&quot; = não há evento da próxima fase da sequência nesse período — pode aparecer mesmo para quem já alcançou a última fase."></i>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="mds-fase-atual" class="badge badge-outline badge-sm"></span>
+                <span id="mds-parado-badge"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3 mb-2 text-sm">
+            <div class="col-span-2 sm:col-span-3 lg:col-span-5">
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Página de entrada
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Primeira página vista no escopo considerado: todo o período (Leads do funil) ou só esta sessão (Amostra de sessões)."></i>
+                </div>
+                <div id="mds-entrada" class="font-mono break-all"></div>
+            </div>
+            <div>
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Origem
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Canal do primeiro pageview, no mesmo escopo da Página de entrada. Cliques de anúncio (gclid, fbclid etc.) têm prioridade sobre UTM."></i>
+                </div>
+                <div id="mds-origem"></div>
+            </div>
+            <div>
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Dispositivo
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Sistema/navegador do primeiro pageview, no mesmo escopo da Página de entrada."></i>
+                </div>
+                <div id="mds-dispositivo"></div>
+            </div>
+            <div>
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Duração
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Do primeiro ao último evento, no mesmo escopo da Página de entrada."></i>
+                </div>
+                <div id="mds-duracao"></div>
+            </div>
+            <div>
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Páginas vistas
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Quantidade de pageviews no mesmo escopo da Página de entrada."></i>
+                </div>
+                <div id="mds-paginas"></div>
+            </div>
+            <div>
+                <div class="text-xs text-base-content/50 flex items-center gap-1">
+                    Rage clicks
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="3+ cliques no mesmo ponto em menos de 1,5s, contados no mesmo escopo da Página de entrada."></i>
+                </div>
+                <div id="mds-rage"></div>
+            </div>
+        </div>
+
+        <h4 class="font-semibold text-sm mt-5 mb-2 flex items-center gap-1.5">
+            Linha do tempo — cada etapa
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Eventos desta pessoa dentro do período selecionado na tela, em ordem cronológica."></i>
+        </h4>
+        <div id="mds-timeline">
+            <div class="flex justify-center py-8"><span class="loading loading-spinner loading-md"></span></div>
+        </div>
+
+        <div class="modal-action">
+            <span id="mds-perfil-wrap" class="hidden">
+                <a id="mds-btn-perfil" href="#" class="btn btn-sm btn-outline gap-2">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i> Ver perfil completo →
+                </a>
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40 ml-1 align-middle" data-tip="Histórico completo desta pessoa, sem filtro de período — só disponível para visitantes já identificados."></i>
+            </span>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>

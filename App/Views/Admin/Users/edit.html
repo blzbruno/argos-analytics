@@ -1,0 +1,276 @@
+{% extends "daisyUI/base.html" %}
+
+{% block container %}
+<!--begin::Entry-->
+<div class="min-h-screen bg-base-100">
+    <!--begin::Container-->
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <!--begin::Header Section-->
+        <div class="mb-8">
+            <div class="bg-base-200 rounded-lg p-4">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-semibold mb-2 text-base-content flex items-center gap-3">
+
+                            Editar Informações
+                        </h2>
+                        <p class="text-base-content/70">Gerencie as informações do usuário e configurações da conta.</p>
+                    </div>
+                    {% if account_level == "admin" %}
+                    <a href="../../../../../admin/users" class="btn btn-primary gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        Lista de Usuários
+                    </a>
+                    {%endif%}
+                </div>
+            </div>
+        </div>
+
+        <!--begin::Main Form Card-->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <form class="form" id="edit" method="post" action="../../../../../api/users/{{id}}/update">
+                <div class="card-body p-6">
+                    <!-- Dados de Acesso Section -->
+                    <div class="mb-8">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
+                            <h3 class="text-xl font-bold text-base-content">Dados de Acesso</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Nome Completo -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Nome Completo:</span>
+                                </label>
+                                <input type="text" name="account_name" id="nome"
+                                       class="input input-bordered w-full focus:input-primary"
+                                       value="{{account_name_user}}" placeholder="Joana Silva" />
+                                <label class="label">
+                                    <span class="label-text-alt text-base-content/70">Por favor digite o nome completo</span>
+                                </label>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Email:</span>
+                                </label>
+                                <input type="email" inputmode="email" name="account_username" id="email"
+                                       value="{{account_username_user}}"
+                                       class="input input-bordered w-full focus:input-primary"
+                                       placeholder="colaborador@empresa.com.br" />
+                                <label class="label">
+                                    <span class="label-text-alt text-base-content/70">Digite o endereço de e-mail</span>
+                                </label>
+                            </div>
+
+                            <!-- Phone -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Telefone:</span>
+                                </label>
+                                <input type="text" name="account_phone" id="phone"
+                                       value="{{account_phone_user}}"
+                                       class="input input-bordered w-full focus:input-primary telefone"
+                                       placeholder="(11) 65265-5448" />
+                                <label class="label">
+                                    <span class="label-text-alt text-base-content/70">Digite o Telefone</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Senha Section -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-base-content mb-6">Defina a senha</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" name="password" id="password"
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Digite sua senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('password')">
+                                        <i class="fas fa-eye" id="password-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Confirme a Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Confirme a Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" name="cpassword" id="cpassword"
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Confirme sua senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('cpassword')">
+                                        <i class="fas fa-eye" id="cpassword-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {% if account_level == "admin" %}
+                            <!-- Função -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Função:</span>
+                                </label>
+                                <select class="select select-bordered w-full focus:select-primary" name="account_level" id="funcao">
+                                    <option {{ account_level_user == 'admin' ? 'selected' : '' }} value="admin">Administrador</option>
+                                    <option {{ account_level_user != 'admin' ? 'selected' : '' }} value="cliente">Usuário</option>
+                                </select>
+                            </div>
+
+                            {%endif%}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="card-footer bg-base-200 px-6 py-4">
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                        {% if account_level == "admin" %}
+                        <button type="button" onclick="deletaUser('{{id}}')" class="btn btn-error gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Apagar
+                        </button>
+                        {% if totp_enabled_user %}
+                        <button type="button" onclick="resetTwoFactor('{{id}}')" class="btn btn-outline btn-warning gap-2">
+                            <i data-lucide="shield-off" class="w-4 h-4"></i>
+                            Redefinir 2FA
+                        </button>
+                        {% endif %}
+                        {%endif%}
+                        <button type="submit" id="save-btn" class="btn btn-primary gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!--end::Container-->
+</div>
+<!--end::Entry-->
+{% endblock %}
+
+{% block inline_css %}
+<style>
+    /* Additional DaisyUI customizations */
+    .input-error {
+        border-color: hsl(var(--er));
+        background-color: hsl(var(--er) / 0.1);
+    }
+
+    .animate-fade-in {
+        animation: fadeIn 0.5s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom SweetAlert styling */
+    .swal-popup-custom {
+        border-radius: 1rem !important;
+        font-family: inherit !important;
+    }
+
+    /* Password toggle button styling - FontAwesome icons */
+    .relative button {
+        cursor: pointer !important;
+        transition: all 0.2s ease-in-out;
+        user-select: none;
+        border: none;
+        background: transparent;
+    }
+
+    .relative button:hover {
+        color: hsl(var(--p)) !important;
+        transform: scale(1.1);
+    }
+
+    .relative button:active {
+        transform: scale(0.95);
+    }
+
+    /* FontAwesome icon styling */
+    .fas.fa-eye,
+    .fas.fa-eye-slash {
+        font-size: 1rem;
+        transition: all 0.2s ease-in-out;
+    }
+</style>
+{% endblock %}
+{% block extra_js_config %}
+<!-- Global Variables -->
+<script>
+    const account_level = "{{account_level}}";
+    const account_id = "{{id}}";
+</script>
+
+<!-- Core Libraries -->
+<script src="//cdnjs.cloudflare.com/ajax/libs/jquery.maskedinput/1.4.1/jquery.maskedinput.min.js"></script>
+
+<!-- Custom Edit Page Script -->
+<script src="/js/me/edit.js"></script>
+<script>
+    /**
+     * Removes the TOTP enrollment of a user (e.g. lost phone).
+     * @param {string} accountId
+     */
+    function resetTwoFactor(accountId) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Redefinir 2FA?',
+            text: 'O usuário vai precisar cadastrar um novo app autenticador no próximo login.',
+            showCancelButton: true,
+            confirmButtonText: 'Redefinir',
+            cancelButtonText: 'Cancelar',
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            $.post('/api/users/' + accountId + '/reset-2fa', {}, function (response) {
+                Swal.fire({ icon: response.status === 'success' ? 'success' : 'error', text: response['status-message'] })
+                    .then(() => response.status === 'success' && window.location.reload());
+            });
+        });
+    }
+</script>
+
+<script>
+    $(document).ready(function() {
+        // Initialize phone mask
+        jQuery("input.telefone")
+            .mask("(99) 9999-9999?9")
+            .focusout(function (event) {
+                var target, phone, element;
+                target = (event.currentTarget) ? event.currentTarget : event.srcElement;
+                phone = target.value.replace(/\D/g, '');
+                element = $(target);
+                element.unmask();
+                if(phone.length > 10) {
+                    element.mask("(99) 99999-999?9");
+                } else {
+                    element.mask("(99) 9999-9999?9");
+                }
+            });
+    });
+</script>
+{% endblock %}

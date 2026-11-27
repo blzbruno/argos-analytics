@@ -1,0 +1,382 @@
+    /* Compat DaisyUI 4 -> 5: a classe .form-control foi removida no DaisyUI 5,
+       mas o projeto todo (Vendas, Clientes, Admin/Users) usa esse wrapper
+       assumindo empilhamento vertical (label acima do input/select).
+       Sem essa regra, o navegador trata .form-control como div genérica
+       (display:block) e os filhos (.label e input/select, que o DaisyUI
+       estiliza como inline-flex) só quebram linha quando não cabem lado a
+       lado — dependendo da largura da coluna do grid, ficando inconsistente. */
+    .form-control {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Tooltip explicativo de KPIs/widgets (dashboards de tracking) — ver public/js/help-tooltip.js.
+       Gatilho: qualquer elemento com class="js-tooltip-help" + data-tip="texto". O popup é
+       um único elemento fixo no <body> (não o componente "tooltip" nativo do daisyUI, que
+       usa position:absolute relativo ao pai e é cortado por qualquer ancestral com
+       overflow:hidden/auto/scroll — ex: .stats do daisyUI). */
+    .js-tooltip-help {
+        cursor: help;
+    }
+    #js-tooltip-popup {
+        position: fixed;
+        z-index: 9999;
+        max-width: 18rem;
+        background: var(--color-neutral);
+        color: var(--color-neutral-content);
+        font-size: 0.75rem;
+        line-height: 1.35;
+        font-weight: 400;
+        text-align: left;
+        white-space: pre-wrap;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius-field, 0.5rem);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+        display: none;
+    }
+    #js-tooltip-popup.show {
+        display: block;
+    }
+
+    /* Tema Winter Personalizado */
+    [data-theme="winter"] {
+        --color-base-100: oklch(98% 0 0);
+        --color-base-200: oklch(97% 0 0);
+        --color-base-300: oklch(92% 0 0);
+        --color-base-content: oklch(20% 0 0);
+        --color-primary: #4B459Dff;
+        --color-primary-content: oklch(98% 0.003 247.858);
+        --color-secondary: #13C7B9ff;
+        --color-secondary-content: oklch(97% 0.014 343.198);
+        --color-accent: #512995ff;
+        --color-accent-content: oklch(96% 0.018 272.314);
+        --color-neutral: oklch(26% 0 0);
+        --color-neutral-content: oklch(98% 0 0);
+        --color-info: oklch(74% 0.16 232.661);
+        --color-info-content: oklch(29% 0.066 243.157);
+        --color-success: oklch(76% 0.177 163.223);
+        --color-success-content: oklch(12% 0.042 264.695);
+        --color-warning: oklch(75% 0.183 55.934);
+        --color-warning-content: oklch(26% 0.079 36.259);
+        --color-error: oklch(70% 0.191 22.216);
+        --color-error-content: oklch(25% 0.092 26.042);
+        --radius-selector: 2rem;
+        --radius-field: 0.5rem;
+        --radius-box: 1rem;
+        --size-selector: 0.25rem;
+        --size-field: 0.25rem;
+        --border: 1px;
+        --depth: 1;
+        --noise: 0;
+        
+        /* Variáveis DaisyUI equivalentes */
+        --b1: var(--color-base-100);
+        --b2: var(--color-base-200);
+        --b3: var(--color-base-300);
+        --bc: var(--color-base-content);
+        --p: var(--color-primary);
+        --pc: var(--color-primary-content);
+        --s: var(--color-secondary);
+        --sc: var(--color-secondary-content);
+        --a: var(--color-accent);
+        --ac: var(--color-accent-content);
+        --n: var(--color-neutral);
+        --nc: var(--color-neutral-content);
+        --in: var(--color-info);
+        --inc: var(--color-info-content);
+        --su: var(--color-success);
+        --suc: var(--color-success-content);
+        --wa: var(--color-warning);
+        --wac: var(--color-warning-content);
+        --er: var(--color-error);
+        --erc: var(--color-error-content);
+        --rounded-box: var(--radius-box);
+        --rounded-btn: var(--radius-field);
+        --rounded-badge: var(--radius-selector);
+    }
+    
+    /* Tema Dark Personalizado */
+    [data-theme="dark"] {
+        default: false;
+        prefersdark: true;
+        color-scheme: "dark";
+        --color-base-100: oklch(12% 0.042 264.695);
+        --color-base-200: oklch(20% 0.042 265.755);
+        --color-base-300: oklch(27% 0.041 260.031);
+        --color-base-content: oklch(96% 0.007 247.896);
+        --color-primary: #4B459Dff;
+        --color-primary-content: oklch(100% 0 0);
+        --color-secondary: #13C7B9ff;
+        --color-secondary-content: oklch(100% 0 0);
+        --color-accent: #704CACff;
+        --color-accent-content: oklch(100% 0 0);
+        --color-neutral: oklch(37% 0.044 257.287);
+        --color-neutral-content: oklch(98% 0.003 247.858);
+        --color-info: oklch(54% 0.245 262.881);
+        --color-info-content: oklch(97% 0.014 254.604);
+        --color-success: oklch(60% 0.118 184.704);
+        --color-success-content: oklch(98% 0.014 180.72);
+        --color-warning: oklch(66% 0.179 58.318);
+        --color-warning-content: oklch(98% 0.022 95.277);
+        --color-error: oklch(57% 0.245 27.325);
+        --color-error-content: oklch(97% 0.013 17.38);
+        --radius-selector: 0.25rem;
+        --radius-field: 2rem;
+        --radius-box: 0rem;
+        --size-selector: 0.25rem;
+        --size-field: 0.25rem;
+        --border: 1px;
+        --depth: 1;
+        --noise: 0;
+    }
+    
+    /* Gradientes personalizados */
+    .gradient-bg {
+        background: linear-gradient(135deg, hsl(var(--p) / 0.1) 0%, hsl(var(--s) / 0.05) 100%);
+    }
+    
+    .glass-effect {
+        backdrop-filter: blur(10px);
+        background: hsl(var(--b1) / 0.8);
+    }
+    
+    /* Animações suaves */
+    .smooth-transition {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    /* Scroll personalizado */
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: hsl(var(--b2));
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: hsl(var(--bc) / 0.3);
+        border-radius: 3px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: hsl(var(--bc) / 0.5);
+    }
+    
+    /* Estilo específico para o botão principal */
+    .secondary-action-btn {
+        background: linear-gradient(135deg, #13C7B9 0%, #13C7B9dd 100%) !important;
+        color: white !important;
+        border: none !important;
+    }
+    
+    .secondary-action-btn:hover {
+        background: linear-gradient(135deg, #10a599 0%, #10a599dd 100%) !important;
+        transform: translateY(-0.5px);
+    }
+    
+    [data-theme="dark"] .secondary-action-btn {
+        background: linear-gradient(135deg, #13C7B9 0%, #13C7B9dd 100%) !important;
+    }
+    
+    [data-theme="dark"] .secondary-action-btn:hover {
+        background: linear-gradient(135deg, #15d9ca 0%, #15d9cadd 100%) !important;
+    }
+    
+    /* Sidebar Dark Theme - Aplicado sempre */
+    .drawer-side {
+        /* Cores escuras para a sidebar */
+        --sidebar-bg-100: oklch(12% 0.042 264.695);
+        --sidebar-bg-200: oklch(20% 0.042 265.755);
+        --sidebar-bg-300: oklch(27% 0.041 260.031);
+        --sidebar-text: oklch(96% 0.007 247.896);
+        --sidebar-text-muted: oklch(70% 0.007 247.896);
+        --sidebar-border: oklch(37% 0.044 257.287);
+    }
+    
+    .drawer-side aside {
+        background-color: var(--sidebar-bg-200) !important;
+        border-color: var(--sidebar-border) !important;
+    }
+    
+    /* Header da sidebar */
+    .drawer-side .p-4.border-b {
+        border-color: var(--sidebar-border) !important;
+        background-color: var(--sidebar-bg-200) !important;
+    }
+    
+    .drawer-side .p-4.border-b span {
+        color: var(--sidebar-text) !important;
+    }
+    
+    /* Navegação da sidebar */
+    .drawer-side nav {
+        background-color: var(--sidebar-bg-200) !important;
+    }
+    
+    /* Títulos das seções */
+    .drawer-side h3 {
+        color: var(--sidebar-text-muted) !important;
+    }
+    
+    /* Links da navegação */
+    .drawer-side a:not(.secondary-action-btn) {
+        color: var(--sidebar-text) !important;
+    }
+    
+    .drawer-side a:not(.secondary-action-btn):hover {
+        background-color: var(--sidebar-bg-300) !important;
+    }
+    
+    /* Textos dos links */
+    .drawer-side .font-medium {
+        color: var(--sidebar-text) !important;
+    }
+    
+    .drawer-side .text-xs:not(.text-white) {
+        color: var(--sidebar-text-muted) !important;
+    }
+    
+    /* Ícones coloridos mantêm suas cores originais */
+    .drawer-side .bg-info\/10 {
+        background-color: oklch(54% 0.245 262.881 / 0.1) !important;
+    }
+    
+    .drawer-side .text-info {
+        color: oklch(54% 0.245 262.881) !important;
+    }
+    
+    .drawer-side .bg-success\/10 {
+        background-color: oklch(60% 0.118 184.704 / 0.1) !important;
+    }
+    
+    .drawer-side .text-success {
+        color: oklch(60% 0.118 184.704) !important;
+    }
+    
+    .drawer-side .bg-warning\/10 {
+        background-color: oklch(66% 0.179 58.318 / 0.1) !important;
+    }
+    
+    .drawer-side .text-warning {
+        color: oklch(66% 0.179 58.318) !important;
+    }
+    
+    .drawer-side .bg-secondary\/10 {
+        background-color: oklch(54% 0.181 170.75 / 0.1) !important;
+    }
+    
+    .drawer-side .text-secondary {
+        color: #13C7B9ff !important;
+    }
+    
+    .drawer-side .bg-accent\/10 {
+        background-color: oklch(49% 0.134 265.75 / 0.1) !important;
+    }
+    
+    .drawer-side .text-accent {
+        color: #704CACff !important;
+    }
+    
+    .drawer-side .bg-error\/10 {
+        background-color: oklch(57% 0.245 27.325 / 0.1) !important;
+    }
+    
+    .drawer-side .text-error {
+        color: oklch(57% 0.245 27.325) !important;
+    }
+    
+    /* Hover states para ícones coloridos */
+    .drawer-side .group:hover .bg-info\/10 {
+        background-color: oklch(54% 0.245 262.881 / 0.2) !important;
+    }
+    
+    .drawer-side .group:hover .bg-success\/10 {
+        background-color: oklch(60% 0.118 184.704 / 0.2) !important;
+    }
+    
+    .drawer-side .group:hover .bg-warning\/10 {
+        background-color: oklch(66% 0.179 58.318 / 0.2) !important;
+    }
+    
+    .drawer-side .group:hover .bg-secondary\/10 {
+        background-color: oklch(54% 0.181 170.75 / 0.2) !important;
+    }
+    
+    .drawer-side .group:hover .bg-accent\/10 {
+        background-color: oklch(49% 0.134 265.75 / 0.2) !important;
+    }
+    
+    .drawer-side .group:hover .bg-error\/10 {
+        background-color: oklch(57% 0.245 27.325 / 0.2) !important;
+    }
+    
+    /* Texto de erro vermelho */
+    .drawer-side .text-error\/60 {
+        color: oklch(57% 0.245 27.325 / 0.6) !important;
+    }
+    
+    /* Footer da sidebar (se descomentado) */
+    .drawer-side .mt-auto {
+        border-color: var(--sidebar-border) !important;
+    }
+    
+    /* Botão de fechar menu na sidebar */
+    .drawer-side .btn-close-menu {
+        color: var(--sidebar-text) !important;
+        border-color: var(--sidebar-border) !important;
+    }
+    
+    .drawer-side .btn-close-menu:hover {
+        background-color: var(--sidebar-bg-300) !important;
+        color: var(--sidebar-text) !important;
+    }
+    
+    /* Scrollbar personalizada para a sidebar escura */
+    .drawer-side nav::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .drawer-side nav::-webkit-scrollbar-track {
+        background: var(--sidebar-bg-200) !important;
+    }
+
+    .drawer-side nav::-webkit-scrollbar-thumb {
+        background: var(--sidebar-text-muted) !important;
+        border-radius: 3px;
+    }
+
+    .drawer-side nav::-webkit-scrollbar-thumb:hover {
+        background: var(--sidebar-text) !important;
+    }
+
+    /* Scrollbar para Firefox */
+    .drawer-side nav {
+        scrollbar-width: thin;
+        scrollbar-color: var(--sidebar-text-muted) var(--sidebar-bg-200);
+    }
+
+    /* Overlay do drawer */
+    .drawer-overlay {
+        background-color: rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .view-print {
+        display: none !important;
+    }
+    
+    @media print {
+        /* Estilos especÃ­ficos para a impressÃ£o */
+        .remove-print {
+          display: none !important;
+        }
+        .view-print {
+            display: contents !important;
+        }
+      }
+    .caixa-flutuante > .fab{
+        position: absolute;
+        bottom: 0.9rem;
+        inset-inline-end: 0.9rem;
+    }

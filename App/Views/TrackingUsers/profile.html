@@ -1,0 +1,83 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}{{ usuario.nome ?: usuario.email }} — Perfil do usuário{% endblock %}
+
+{% block container %}
+
+<div class="text-xs text-base-content/50 mb-1">
+    <a href="/projetos" class="link link-hover">Projetos</a> /
+    <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> /
+    <span class="text-base-content/70">{{ usuario.nome ?: usuario.email }}</span>
+</div>
+
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <div class="avatar placeholder">
+                        <div class="bg-neutral text-neutral-content rounded-full w-12 h-12 flex items-center justify-center">
+                            <span class="whitespace-nowrap">{{ usuario.email|slice(0, 2)|upper }}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">{{ usuario.nome ?: 'Sem nome informado' }}</h1>
+                        <div class="text-sm text-base-content/60">{{ usuario.email }}</div>
+                    </div>
+                </div>
+                <div class="flex gap-4 mt-4 text-xs text-base-content/60">
+                    <span>Primeiro evento: <b class="text-base-content">{{ usuario.first_seen_at ? usuario.first_seen_at|date('d/m/Y H:i') : '—' }}</b></span>
+                    <span>Identificado em: <b class="text-base-content">{{ usuario.identified_at ? usuario.identified_at|date('d/m/Y H:i') : '—' }}</b></span>
+                </div>
+            </div>
+            <div>
+                {% if clarity_url %}
+                <a href="{{ clarity_url }}" target="_blank" rel="noopener" class="btn btn-primary gap-2">
+                    <i data-lucide="video" class="w-4 h-4"></i> Ver gravação de sessão
+                </a>
+                {% else %}
+                <button class="btn btn-disabled gap-2" disabled title="Configure o Clarity Project ID nas configurações do projeto">
+                    <i data-lucide="video-off" class="w-4 h-4"></i> Gravação indisponível
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card bg-base-100 shadow mt-4">
+    <div class="card-body">
+        <h2 class="card-title text-base mb-2">Linha do tempo</h2>
+
+        {% if timeline|length == 0 %}
+        <p class="text-sm text-base-content/50 py-4">Nenhum evento registrado ainda.</p>
+        {% else %}
+        <ul class="timeline timeline-vertical timeline-compact">
+            {% for evento in timeline %}
+            <li>
+                {% if not loop.first %}<hr/>{% endif %}
+                <div class="timeline-middle">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+                </div>
+                <div class="timeline-end timeline-box">
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono font-medium text-sm">{{ evento.event_name }}</span>
+                        <span class="text-xs text-base-content/50">{{ evento.created|date('d/m/Y H:i:s') }}</span>
+                    </div>
+                    {% if evento.properties %}
+                    <div class="mt-1 flex flex-wrap gap-1">
+                        {% for chave, valor in evento.properties %}
+                        <span class="badge badge-ghost badge-sm">{{ chave }}: {{ valor }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if not loop.last %}<hr/>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

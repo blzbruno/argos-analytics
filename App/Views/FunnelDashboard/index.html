@@ -1,0 +1,241 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}{{ funnel ? ('Funil — ' ~ funnel.nome) : 'Dashboard' }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ funnel ? project.id : '' }}" data-funnel-id="{{ funnel ? funnel.id : '' }}">
+
+{% if mostrar_seletor_funil %}
+<!-- Seletor de funil da Home — só existe aqui (não em /projetos/{pid}/funis/{id}). Troca de
+     funil via AJAX, sem reload (ver public/js/tracking/home-funnel-picker.js). -->
+<div class="card bg-primary/5 border border-primary/30 shadow-sm">
+    <div class="card-body py-4">
+        <label class="text-sm font-medium mb-1 flex items-center gap-1.5" for="home-funil-select">
+            <i data-lucide="git-fork" class="w-4 h-4 text-primary"></i> Escolha um funil para visualizar
+            <span id="home-funil-loading" class="loading loading-spinner loading-sm text-primary hidden"></span>
+        </label>
+        <select id="home-funil-select" style="width: 100%;">
+            {% if funnel %}<option value="{{ funnel.id }}" data-project-id="{{ project.id }}" selected>{{ funnel.nome }} — {{ project.nome }}</option>{% endif %}
+        </select>
+    </div>
+</div>
+{% endif %}
+
+{% if funnel %}
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div id="fd-breadcrumb" class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <a id="fd-breadcrumb-projeto" href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> / <span id="fd-breadcrumb-funil" class="text-base-content/70">{{ funnel.nome }}</span>
+        </div>
+        <h1 id="fd-titulo" class="text-2xl font-bold">Funil — {{ funnel.nome }}</h1>
+        <div id="fd-fases-count" class="text-sm text-base-content/60 mt-1">{{ funnel.fases|length }} fase{{ funnel.fases|length != 1 ? 's' : '' }} configurada{{ funnel.fases|length != 1 ? 's' : '' }}</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+        <div class="join">
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="hoje">Hoje</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="ontem">Ontem</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="7">7d</button>
+            <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="30">30d</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="90">90d</button>
+            <div class="dropdown dropdown-end join-item">
+                <button type="button" tabindex="0" class="btn btn-sm" id="btn-periodo-personalizado" title="Período personalizado">
+                    <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+                </button>
+                <div tabindex="0" class="dropdown-content z-20 card card-compact bg-base-100 shadow-lg border border-base-300 p-3 mt-2 w-60">
+                    <div class="text-xs font-medium mb-2">Período personalizado</div>
+                    <label class="text-xs text-base-content/60" for="periodo-data-inicio">De</label>
+                    <input type="date" id="periodo-data-inicio" class="input input-bordered input-sm w-full mb-2">
+                    <label class="text-xs text-base-content/60" for="periodo-data-fim">Até</label>
+                    <input type="date" id="periodo-data-fim" class="input input-bordered input-sm w-full mb-3">
+                    <button type="button" id="btn-aplicar-periodo-personalizado" class="btn btn-primary btn-sm w-full">Aplicar</button>
+                </div>
+            </div>
+        </div>
+        <a id="fd-link-saude" href="/projetos/{{ project.id }}/saude?funil={{ funnel.id }}" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Saúde & Anomalias
+        </a>
+        <a id="fd-link-editar" href="/projetos/{{ project.id }}/funis/{{ funnel.id }}/editar" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar funil
+        </a>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div id="kpi-row" class="stats stats-vertical lg:stats-horizontal shadow w-full">
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Entraram no funil
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Visitantes únicos (identificados ou anônimos) que dispararam o evento da primeira fase no período selecionado. A variação compara com os mesmos dias imediatamente antes."></i>
+        </div>
+        <div class="stat-value text-primary" id="kpi-entradas">—</div>
+        <div class="stat-desc" id="kpi-entradas-delta"></div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Conversão ponta a ponta
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Percentual de quem entrou na primeira fase e também disparou o evento da última fase no período — não exige ter passado pelas fases do meio nessa ordem."></i>
+        </div>
+        <div class="stat-value" id="kpi-conversao">—</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Maior gargalo
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="A transição entre duas fases seguidas com a maior perda percentual no período: quem chegou na fase anterior e não avançou para a próxima depois dela."></i>
+        </div>
+        <div class="stat-value text-error" id="kpi-gargalo-valor">—</div>
+        <div class="stat-desc" id="kpi-gargalo-desc"></div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Tempo médio até ativação
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Soma dos tempos médios de cada etapa do funil — uma estimativa aproximada, não o tempo real de quem percorreu o funil inteiro do início ao fim."></i>
+        </div>
+        <div class="stat-value" id="kpi-ativacao">—</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title flex items-center gap-1">
+            Visitantes sem funil
+            <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Visitantes com pelo menos uma página vista no período que não dispararam a primeira fase nesse mesmo período. Quem entrou no funil em outro período pode aparecer aqui."></i>
+        </div>
+        <div class="stat-value text-warning" id="kpi-sem-funil">—</div>
+        <div class="stat-desc" id="kpi-sem-funil-desc"></div>
+        <div class="stat-actions">
+            <a id="fd-link-sem-funil" href="/projetos/{{ project.id }}/funis/{{ funnel.id }}/sem-funil" class="link link-primary text-xs">Ver detalhes →</a>
+        </div>
+    </div>
+</div>
+
+<!-- Fluxo do funil -->
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base flex items-center gap-1.5">
+        Fluxo do funil
+        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Cada fase conta visitantes únicos que dispararam aquele evento no período, mesmo sem ter passado pelas fases anteriores. O percentual entre barras é a queda daquela transição específica."></i>
+    </h2>
+    <span class="text-xs text-base-content/50">Largura/altura da barra ∝ usuários únicos que atingiram a fase</span>
+</div>
+
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div id="funnel-flow" class="flex items-stretch gap-6 overflow-x-auto pt-6 pb-2">
+            <div class="text-sm text-base-content/50 py-8">Carregando dados do funil…</div>
+        </div>
+    </div>
+</div>
+
+<!-- Insights -->
+<h2 class="font-semibold text-base">Insights</h2>
+<div id="insights-row" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+<!-- Origem e canal de aquisição -->
+<div class="flex items-baseline justify-between">
+    <h2 class="font-semibold text-base flex items-center gap-1.5">
+        Origem e canal de aquisição
+        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Canal e dispositivo vêm do primeiro acesso de cada visitante em toda a história dele no site, não só do período selecionado. Cliques de anúncio (gclid, fbclid etc.) têm prioridade sobre UTM na classificação."></i>
+    </h2>
+    <span class="text-xs text-base-content/50">Primeiro toque de quem entrou no funil no período</span>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm">Canal</h3>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead><tr><th>Canal</th><th>Entradas</th><th>Conversão</th></tr></thead>
+                    <tbody id="canais-tbody"><tr><td colspan="3" class="text-center text-base-content/50 py-4">Carregando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title text-sm">Dispositivo</h3>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead><tr><th>Dispositivo</th><th>Entradas</th><th>Conversão</th></tr></thead>
+                    <tbody id="dispositivos-tbody"><tr><td colspan="3" class="text-center text-base-content/50 py-4">Carregando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leads do funil -->
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-start justify-between flex-wrap gap-2 mb-2">
+            <div>
+                <h2 class="card-title text-base flex items-center gap-1.5">
+                    Leads do funil
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="&quot;Parado&quot; significa que a pessoa não avançou para a próxima fase dentro do período escolhido — mudar o período pode mudar quem aparece como parado. Origem e dispositivo aqui usam o primeiro acesso dela dentro do período, diferente da tabela de canal acima."></i>
+                </h2>
+                <p class="text-xs text-base-content/60">Pessoas que entraram neste funil, com a fase atual de cada uma</p>
+            </div>
+            <span class="badge badge-outline" id="leads-total-badge">— leads</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 border-b border-base-300 pb-4 mb-2">
+            <select id="f_parado_em" class="select select-bordered select-sm">
+                <option value="">Parados em: todas as fases</option>
+            </select>
+            <select id="f_fase_atual" class="select select-bordered select-sm">
+                <option value="">Fase atual: todas</option>
+            </select>
+            <select id="f_parado_ha" class="select select-bordered select-sm">
+                <option value="">Parado há mais de: qualquer tempo</option>
+                <option value="1">1 dia</option>
+                <option value="3">3 dias</option>
+                <option value="7">7 dias</option>
+                <option value="14">14 dias</option>
+            </select>
+            <input type="text" id="f_busca" class="input input-bordered input-sm" placeholder="🔍 Buscar por nome ou e-mail…">
+            <button type="button" id="btn-limpar-filtros" class="btn btn-ghost btn-sm">Limpar filtros</button>
+            <span class="ml-auto text-xs text-base-content/50" id="leads-resultados-count"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="table table-zebra">
+                <thead>
+                    <tr><th>Usuário</th><th>Última atividade</th><th>Parado há</th><th>Sessão</th></tr>
+                </thead>
+                <tbody id="leads-tbody">
+                    <tr><td colspan="4" class="text-center text-base-content/50 py-6">Carregando…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-3">
+            <span class="text-xs text-base-content/50" id="leads-pager-info"></span>
+            <div class="join" id="leads-pager"></div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-16 text-base-content/60">
+    Nenhum funil cadastrado ainda. <a href="/projetos" class="link link-primary">Crie um projeto e um funil</a> para começar.
+</div>
+{% endif %}
+
+</div>
+
+{% include 'TrackingUsers/_profile_modal.html' %}
+{% include 'common/_session_detail_modal.html' %}
+{% endblock %}
+
+{% block link_stylesheet %}
+{% if mostrar_seletor_funil %}
+<link rel="stylesheet" href="/js/plugins/select2/select2.min.css">
+{% endif %}
+{% endblock %}
+
+{% block extra_js_config %}
+{% if mostrar_seletor_funil %}
+<script src="/js/plugins/select2/select2.full.min.js"></script>
+{% endif %}
+<script src="/js/tracking/user-profile-modal.js"></script>
+<script src="/js/tracking/session-detail-modal.js"></script>
+<script src="/js/tracking/funnel-dashboard.js"></script>
+{% if mostrar_seletor_funil %}
+<script src="/js/tracking/home-funnel-picker.js"></script>
+{% endif %}
+{% endblock %}

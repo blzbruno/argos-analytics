@@ -1,0 +1,140 @@
+<!-- Sidebar -->
+<div class="drawer-side z-50">
+    <label for="main-drawer" class="drawer-overlay"></label>
+    <aside class="min-h-full w-80 bg-base-200 border-r border-base-300 flex flex-col">
+        <!-- Sidebar Header -->
+        <div class="p-4 border-b border-base-300">
+            <div class="flex items-center justify-between">
+                <a href="/" class="flex items-center gap-3">
+                    <img src="/brand/logo.svg" alt="{{ app_name }}" class="h-9 w-auto object-contain">
+                </a>
+                
+                <!-- Botão de fechar menu (apenas mobile) -->
+                <label for="main-drawer" class="btn btn-sm btn-circle btn-ghost btn-close-menu lg:hidden">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Navigation Menu -->
+        <nav class="flex-1 p-4 space-y-6 overflow-y-auto">
+            {% if account_level == 'admin' %}
+            <!-- Seção de Analytics (tracking de fases da jornada) -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold text-base-content/50 uppercase tracking-wider px-2">Analytics</h3>
+
+                <a href="/projetos" class="group flex items-center gap-3 p-3 rounded-lg hover:bg-base-300/50 transition-all duration-200 hover:translate-x-1">
+                    <div class="p-2 bg-accent/10 text-accent rounded-lg group-hover:bg-accent/20 transition-colors">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm">Projetos & Funis</div>
+                        <div class="text-xs text-base-content/60">Tracking de fases</div>
+                    </div>
+                </a>
+
+                <button type="button" onclick="document.getElementById('modalNovoProjeto').showModal()" class="group w-full flex items-center gap-3 p-3 rounded-lg hover:bg-base-300/50 transition-all duration-200 hover:translate-x-1 text-left">
+                    <div class="p-2 bg-accent/10 text-accent rounded-lg group-hover:bg-accent/20 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm">Novo projeto</div>
+                        <div class="text-xs text-base-content/60">Instalar tracking</div>
+                    </div>
+                </button>
+            </div>
+            <!-- Administração -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold text-base-content/50 uppercase tracking-wider px-2">Administração</h3>
+
+                <a href="/admin/users" class="group flex items-center gap-3 p-3 rounded-lg hover:bg-base-300/50 transition-all duration-200 hover:translate-x-1">
+                    <div class="p-2 bg-primary/10 text-primary rounded-lg group-hover:bg-primary/20 transition-colors">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm">Usuários</div>
+                        <div class="text-xs text-base-content/60">Gerenciar contas</div>
+                    </div>
+                </a>
+            </div>
+
+            {% endif %}
+
+            <!-- Seção de Configurações -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold text-base-content/50 uppercase tracking-wider px-2">Configurações</h3>
+                
+                <a href="/me" class="group flex items-center gap-3 p-3 rounded-lg hover:bg-base-300/50 transition-all duration-200 hover:translate-x-1">
+                    <div class="p-2 bg-info/10 text-info rounded-lg group-hover:bg-info/20 transition-colors">
+                        <i data-lucide="key" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm">Meu perfil</div>
+                        <div class="text-xs text-base-content/60">Nome, e-mail e senha</div>
+                    </div>
+                </a>
+
+                <a href="/sair" class="group flex items-center gap-3 p-3 rounded-lg hover:bg-error/10 transition-all duration-200 hover:translate-x-1">
+                    <div class="p-2 bg-error/10 text-error rounded-lg group-hover:bg-error/20 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm text-error">Sair</div>
+                        <div class="text-xs text-error/60">Fazer logout</div>
+                    </div>
+                </a>
+            </div>
+        </nav>
+        
+    </aside>
+</div>
+
+{% if account_level == 'admin' %}
+<!-- Modal "Novo projeto" (sistema de tracking) -->
+<dialog id="modalNovoProjeto" class="modal">
+    <div class="modal-box">
+        <h3 class="text-lg font-bold mb-1">Novo projeto</h3>
+        <p class="text-sm text-base-content/70 mb-4">Cria o projeto e um funil vazio — o snippet de instalação já aparece na tela seguinte.</p>
+        <div class="form-control mb-3">
+            <label class="label"><span class="label-text">Nome do projeto</span></label>
+            <input type="text" id="np_nome" class="input input-bordered w-full" placeholder="Ex: Minha loja — Onboarding">
+        </div>
+        <div class="form-control mb-2">
+            <label class="label"><span class="label-text">URL do projeto (opcional)</span></label>
+            <input type="text" id="np_dominio" class="input input-bordered w-full" placeholder="https://app.seudominio.com.br">
+        </div>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+            <button type="button" id="btn-criar-projeto" class="btn btn-primary">Criar projeto</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+<script>
+// A sidebar é incluída no <body> antes do <script> do jQuery (carregado só perto do
+// fim de daisyUI/base.html), então o handler só pode ser ligado depois que o DOM
+// terminar de parsear — nesse ponto os scripts síncronos anteriores (jQuery, toastr)
+// já rodaram.
+document.addEventListener('DOMContentLoaded', function(){
+    $(document).on('click', '#btn-criar-projeto', function(){
+        var nome = $('#np_nome').val().trim();
+        if(!nome){
+            toastr.error('Informe o nome do projeto');
+            return;
+        }
+        var $btn = $(this).prop('disabled', true);
+        $.post('/api/projetos/add', { nome: nome, dominio: $('#np_dominio').val().trim() }, function(resp){
+            $btn.prop('disabled', false);
+            if(resp.status === 'success' && resp.funil_id){
+                window.location.href = '/projetos/' + resp.projeto_id + '/funis/' + resp.funil_id + '/editar';
+            }else{
+                toastr.error(resp['status-message'] || 'Erro ao criar projeto');
+            }
+        }, 'json').fail(function(){
+            $btn.prop('disabled', false);
+            toastr.error('Erro ao criar projeto');
+        });
+    });
+});
+</script>
+{% endif %} 

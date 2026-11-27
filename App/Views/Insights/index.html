@@ -1,0 +1,179 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Construtor de insights — {{ project.nome }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}" data-evento-inicial="{{ evento_inicial }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> / <a href="/projetos/{{ project.id }}/eventos" class="link link-hover">Catálogo de eventos</a> / <span class="text-base-content/70">Construtor de insights</span>
+        </div>
+        <h1 class="text-2xl font-bold flex items-center gap-2">
+            Construtor de insights
+            <i data-lucide="circle-help" class="js-tooltip-help w-4 h-4 text-base-content/40" data-tip="Transforma qualquer evento capturado pelo Argos em um gráfico diário: escolha o evento, opcionalmente compare com outro e quebre por uma propriedade. O gráfico atualiza sozinho a cada mudança e a configuração pode ser salva para consultar depois."></i>
+        </h1>
+        <div class="text-sm text-base-content/60 mt-1 max-w-2xl">Escolha um evento, quebre por qualquer propriedade e transforme em uma métrica que você pode salvar e acompanhar depois — sem precisar virar fase de funil.</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+        <a href="/projetos/{{ project.id }}/eventos" class="btn btn-sm btn-outline gap-2">
+            <i data-lucide="list-tree" class="w-3.5 h-3.5"></i> Catálogo de eventos
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+
+    <!-- Configuração + insights salvos -->
+    <div class="space-y-6">
+        <div class="card bg-base-100 shadow">
+            <div class="card-body gap-4">
+                <h3 class="card-title text-sm flex items-center gap-1.5">
+                    Configuração
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Tudo o que você mudar aqui atualiza o gráfico ao lado automaticamente — não precisa salvar para ver o resultado."></i>
+                </h3>
+
+                <div>
+                    <label class="text-xs font-medium text-base-content/70 mb-1.5 flex items-center gap-1" for="cfg-principal">
+                        Evento principal
+                        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="O evento que será medido no gráfico. A lista sugere os 50 eventos mais frequentes dos últimos 7 dias e os que são fase de algum funil, mas você pode digitar o nome de qualquer outro evento (inclusive mais antigos). O nome precisa ser exatamente igual ao enviado no argos('track', ...)."></i>
+                    </label>
+                    <div class="relative js-combo">
+                        <label class="input input-bordered input-sm w-full flex items-center gap-2">
+                            <input type="text" id="cfg-principal" class="grow font-mono js-combo-input" placeholder="Carregando eventos…" autocomplete="off" role="combobox" aria-expanded="false">
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-base-content/40 pointer-events-none"></i>
+                        </label>
+                        <ul class="js-combo-lista menu menu-sm flex-nowrap w-full absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-base-100 rounded-box shadow-lg border border-base-300 hidden" role="listbox"></ul>
+                    </div>
+                </div>
+
+                <div id="cfg-comparacao-wrap" class="hidden">
+                    <label class="text-xs font-medium text-base-content/70 mb-1.5 flex items-center gap-1" for="cfg-comparacao">
+                        Comparar com
+                        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Segundo evento exibido no mesmo gráfico, em linha tracejada. Útil para comparar volumes, ex: quantos viram os preços (principal) vs. quantos iniciaram o checkout (comparação)."></i>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <div class="relative js-combo flex-1 min-w-0">
+                            <label class="input input-bordered input-sm w-full flex items-center gap-2">
+                                <input type="text" id="cfg-comparacao" class="grow font-mono js-combo-input" placeholder="Evento de comparação" autocomplete="off" role="combobox" aria-expanded="false">
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-base-content/40 pointer-events-none"></i>
+                            </label>
+                            <ul class="js-combo-lista menu menu-sm flex-nowrap w-full absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-base-100 rounded-box shadow-lg border border-base-300 hidden" role="listbox"></ul>
+                        </div>
+                        <button type="button" id="btn-remover-comparacao" class="btn btn-sm btn-ghost btn-square" title="Remover comparação">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="button" id="btn-add-comparacao" class="btn btn-sm btn-outline btn-primary border-dashed gap-2">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Comparar com outro evento
+                </button>
+
+                <div>
+                    <label class="text-xs font-medium text-base-content/70 mb-1.5 flex items-center gap-1" for="cfg-quebra">
+                        Quebrar por (opcional)
+                        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Divide o gráfico em uma série por valor de uma propriedade enviada junto com o evento — ex: device separa desktop e mobile; utm_source separa google, facebook etc. Aparecem as 8 séries de maior volume (5 por evento ao comparar); as demais são somadas em &quot;Outros&quot; e eventos sem essa propriedade aparecem como &quot;(vazio)&quot;."></i>
+                    </label>
+                    <select id="cfg-quebra" class="select select-bordered select-sm w-full">
+                        <option value="">Nenhuma</option>
+                    </select>
+                    <div class="text-xs text-base-content/40 mt-1 flex items-center gap-1">Propriedades observadas nos últimos eventos do evento principal. <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="A lista é montada a partir de uma amostra dos 1.000 disparos mais recentes do evento principal (últimos 90 dias), para não pesar em eventos de alto volume. Uma propriedade muito rara pode não aparecer."></i></div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-medium text-base-content/70 mb-1.5 flex items-center gap-1">
+                        Agregação
+                        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Total de eventos: conta cada disparo (quem dispara 3 vezes conta 3). Usuários únicos: conta pessoas distintas — identificadas pelo e-mail ou, se anônimas, pelo navegador. No gráfico são os únicos de cada dia; no número do topo, os únicos do período inteiro (quem voltou em vários dias conta uma vez só)."></i>
+                    </div>
+                    <div class="join w-full">
+                        <button type="button" class="btn btn-sm join-item flex-1 btn-active agregacao-btn" data-valor="total_eventos">Total de eventos</button>
+                        <button type="button" class="btn btn-sm join-item flex-1 agregacao-btn" data-valor="usuarios_unicos">Usuários únicos</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-medium text-base-content/70 mb-1.5 flex items-center gap-1">
+                        Tipo de gráfico
+                        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Só muda a visualização, não os números. Linha é melhor para ver tendência; barra mostra os valores de uma quebra empilhados, com o evento principal e o de comparação lado a lado em cada dia."></i>
+                    </div>
+                    <div class="join w-full">
+                        <button type="button" class="btn btn-sm join-item flex-1 btn-active tipo-btn" data-valor="linha">Linha</button>
+                        <button type="button" class="btn btn-sm join-item flex-1 tipo-btn" data-valor="barra">Barra</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h3 class="card-title text-sm flex items-center gap-1.5">
+                    Insights salvos neste projeto
+                    <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Cada insight guarda só a configuração (eventos, quebra, agregação e tipo de gráfico), não os números — ao clicar em Abrir, os dados são recalculados na hora para o período selecionado. A lixeira remove o insight da lista sem afetar os eventos."></i>
+                </h3>
+                <div id="insights-salvos" class="flex flex-col divide-y divide-base-200">
+                    <div class="text-sm text-base-content/50 py-2">Carregando…</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-5">
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="card-title text-sm font-mono break-all" id="preview-titulo">—</h3>
+                    <span class="badge badge-sm badge-ghost gap-1.5 js-tooltip-help cursor-help" data-tip="O gráfico é recalculado automaticamente a cada mudança na configuração ou no período, direto dos eventos recebidos — reflete os dados até agora."><span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>preview em tempo real</span>
+                </div>
+                <div class="flex items-center gap-2">
+                <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Janela de tempo do gráfico e dos números: últimos 7, 30 ou 90 dias até agora, ou um intervalo de datas personalizado pelo ícone de calendário (do início do primeiro dia ao fim do último). Cada ponto do gráfico é um dia. Períodos maiores com quebra podem demorar mais; se passar do tempo limite, reduza o período ou remova a quebra."></i>
+                <div class="join">
+                    <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="7">7d</button>
+                    <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="30">30d</button>
+                    <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="90">90d</button>
+                    <div class="dropdown dropdown-end join-item">
+                        <button type="button" tabindex="0" class="btn btn-sm gap-1.5" id="btn-periodo-personalizado" title="Período personalizado">
+                            <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i><span id="periodo-personalizado-label" class="hidden font-mono text-xs"></span>
+                        </button>
+                        <div tabindex="0" class="dropdown-content z-30 card card-compact bg-base-100 shadow-lg border border-base-300 p-3 mt-2 w-60">
+                            <div class="text-xs font-medium mb-2">Período personalizado</div>
+                            <label class="text-xs text-base-content/60" for="periodo-data-inicio">De</label>
+                            <input type="date" id="periodo-data-inicio" class="input input-bordered input-sm w-full mb-2">
+                            <label class="text-xs text-base-content/60" for="periodo-data-fim">Até</label>
+                            <input type="date" id="periodo-data-fim" class="input input-bordered input-sm w-full mb-3">
+                            <button type="button" id="btn-aplicar-periodo-personalizado" class="btn btn-primary btn-sm w-full">Aplicar</button>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div id="preview-kpis" class="stats stats-vertical md:stats-horizontal bg-base-200/50 w-full"></div>
+
+            <div class="relative h-72">
+                <canvas id="insight-chart"></canvas>
+                <div id="preview-estado" class="absolute inset-0 flex items-center justify-center text-sm text-base-content/50 bg-base-100/70">
+                    <span class="loading loading-spinner loading-md"></span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 pt-4 border-t border-base-200">
+                <input type="text" id="insight-nome" maxlength="255" class="input input-bordered input-sm flex-1" placeholder="Nome do insight (ex: Hover em preços vs. checkout)">
+                <button type="button" id="btn-salvar-insight" class="btn btn-sm btn-primary gap-2 js-tooltip-help" data-tip="Salva a configuração atual com esse nome na lista de insights do projeto, para reabrir depois sem montar de novo. O período não é salvo — você escolhe na hora de abrir.">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Salvar insight
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/tracking/insights-builder.js"></script>
+{% endblock %}

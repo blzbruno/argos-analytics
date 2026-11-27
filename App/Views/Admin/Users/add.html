@@ -1,0 +1,140 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Adicionar Usuário{% endblock %}
+
+{% block container %}
+<!--begin::Entry-->
+<div class="min-h-screen bg-base-100">
+    <!--begin::Container-->
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <!--begin::Header Section-->
+        <div class="mb-8">
+            <div class="bg-base-200 rounded-lg p-4">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-semibold mb-2 text-base-content">Adicionar Usuário</h2>
+                        <p class="text-base-content/70">Cadastre um novo colaborador ou cliente no sistema.</p>
+                    </div>
+                    <a href="/admin/users" class="btn btn-primary gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        Lista de Usuários
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!--end::Header Section-->
+
+        <!--begin::Main Form Card-->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <form class="form" id="form-add-user">
+                <div class="card-body p-6">
+                    <!-- Dados do Usuário Section -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-base-content mb-6">Dados do Usuário</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Nome Completo -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Nome Completo:</span>
+                                </label>
+                                <input type="text" id="nome" required
+                                       class="input input-bordered w-full focus:input-primary"
+                                       placeholder="Joana Silva" />
+                                <label class="label">
+                                    <span class="label-text-alt text-base-content/70">Por favor digite o nome completo</span>
+                                </label>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Email:</span>
+                                </label>
+                                <input type="email" inputmode="email" id="email" required
+                                       class="input input-bordered w-full focus:input-primary"
+                                       placeholder="colaborador@empresa.com.br" />
+                                <label class="label">
+                                    <span class="label-text-alt text-base-content/70">Digite o endereço de e-mail</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Senha Section -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-base-content mb-6">Defina a senha de acesso</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="password" required
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Digite a senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('password')">
+                                        <i class="fas fa-eye" id="password-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Confirme a Senha -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Confirme a Senha:</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="cpassword" required
+                                           class="input input-bordered w-full pr-12 focus:input-primary"
+                                           placeholder="Confirme a senha" />
+                                    <button type="button"
+                                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                                            onclick="togglePassword('cpassword')">
+                                        <i class="fas fa-eye" id="cpassword-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Função -->
+                            <div class="form-control w-full">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Função:</span>
+                                </label>
+                                <select class="select select-bordered w-full focus:select-primary" id="funcao">
+                                    <option value="admin">Administrador</option>
+                                    <option selected value="cliente">Usuário</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="card-footer bg-base-200 px-6 py-4">
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                        <button type="submit" id="btn-salvar-user" class="btn btn-primary gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <!--end::Main Form Card-->
+    </div>
+    <!--end::Container-->
+</div>
+<!--end::Entry-->
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/me/edit.js"></script>
+<script src="/js/admin/users/add.js"></script>
+{% endblock %}

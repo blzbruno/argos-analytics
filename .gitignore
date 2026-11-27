@@ -1,0 +1,27 @@
+# Dependencies
+/vendor/
+
+# Local configuration and credentials (never commit)
+/App/Config.php
+/App/Config.php.bkp
+*.json.local
+firebase-credentials.json
+blingTokens.json
+zapsterConfig.json
+
+# Data dumps and backups
+/backups/
+*.sql
+*.dump
+
+# Runtime
+/logs/
+/public/uploads/
+.phpunit.result.cache
+.phpunit.cache/
+
+# Editors / OS / tools
+.DS_Store
+/.idea/
+/.vscode/
+/.claude/

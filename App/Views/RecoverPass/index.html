@@ -1,0 +1,65 @@
+{% extends "Auth/layout.html" %}
+
+{% block title %}Nova senha{% endblock %}
+
+{% block content %}
+{% if block_page %}
+    <h1 class="text-2xl font-bold mb-2">Link expirado</h1>
+    <p class="text-sm text-base-content/60 mb-6">Este link de redefinição não é mais válido. Peça um novo na tela de login.</p>
+    <a href="/login" class="btn btn-primary w-full">Ir para o login</a>
+{% else %}
+    <h1 class="text-2xl font-bold mb-1">Defina uma nova senha</h1>
+    <p class="text-sm text-base-content/60 mb-6">Use pelo menos 8 caracteres.</p>
+
+    <form id="form-recover" class="space-y-4" novalidate>
+        <input type="hidden" id="account_id" value="{{ account_id }}">
+        <input type="hidden" id="key_access" value="{{ key_access }}">
+        <label class="form-control w-full">
+            <span class="label-text font-medium mb-1 block">Nova senha</span>
+            <input type="password" id="password" class="input input-bordered w-full" autocomplete="new-password" minlength="8" required autofocus>
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text font-medium mb-1 block">Confirme a nova senha</span>
+            <input type="password" id="cpassword" class="input input-bordered w-full" autocomplete="new-password" minlength="8" required>
+        </label>
+        <button type="submit" class="btn btn-primary w-full">
+            <span class="loading loading-spinner loading-sm hidden"></span>
+            Salvar senha
+        </button>
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not block_page %}
+<script>
+    document.getElementById('form-recover').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const password = document.getElementById('password').value;
+        if (password !== document.getElementById('cpassword').value) {
+            Swal.fire({ icon: 'error', text: 'As senhas não coincidem.' });
+            return;
+        }
+        const button = event.target.querySelector('button[type=submit]');
+        setLoading(button, true);
+        try {
+            const data = await postForm('/updatepass', {
+                account_id: document.getElementById('account_id').value,
+                key_access: document.getElementById('key_access').value,
+                password,
+                cpassword: document.getElementById('cpassword').value,
+            });
+            if (data.status === 'success') {
+                Swal.fire({ icon: 'success', text: data['text-status'] }).then(() => window.location.href = '/login');
+            } else {
+                Swal.fire({ icon: 'error', text: data['text-status'] || 'Não foi possível salvar a senha.' });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro de conexão', text: 'Tente novamente em instantes.' });
+        } finally {
+            setLoading(button, false);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "daisyUI/base.html" %}
+
+{% block title %}Catálogo de eventos — {{ project.nome }}{% endblock %}
+
+{% block container %}
+<div id="app" class="space-y-6" data-project-id="{{ project.id }}">
+
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+    <div>
+        <div class="text-xs text-base-content/50 mb-1">
+            <a href="/projetos" class="link link-hover">Projetos</a> / <a href="/projetos/{{ project.id }}" class="link link-hover">{{ project.nome }}</a> / <span class="text-base-content/70">Catálogo de eventos</span>
+        </div>
+        <h1 class="text-2xl font-bold flex items-center gap-2">
+            Catálogo de eventos
+            <i data-lucide="circle-help" class="js-tooltip-help w-4 h-4 text-base-content/40" data-tip="Lista cada nome de evento (event_name) que o projeto recebeu no período — tanto os disparados pelo seu código com argos('track', ...) quanto os gerados automaticamente pelo SDK. Serve para descobrir o que já está sendo capturado sem precisar saber o nome exato de cada evento."></i>
+        </h1>
+        <div class="text-sm text-base-content/60 mt-1">Todo evento já capturado no projeto, com volume e classificação automática — clique em um para analisar no Construtor de insights.</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40" data-tip="Janela de tempo considerada em todos os números da tela: 24h = últimas 24 horas, 7d = últimos 7 dias, 30d = últimos 30 dias até agora. O ícone de calendário permite escolher um intervalo de datas personalizado (do início do primeiro dia ao fim do último). Períodos maiores consultam mais dados e podem demorar um pouco mais."></i>
+        <div class="join">
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="1">24h</button>
+            <button type="button" class="btn btn-sm join-item btn-active periodo-btn" data-periodo="7">7d</button>
+            <button type="button" class="btn btn-sm join-item periodo-btn" data-periodo="30">30d</button>
+            <div class="dropdown dropdown-end join-item">
+                <button type="button" tabindex="0" class="btn btn-sm gap-1.5" id="btn-periodo-personalizado" title="Período personalizado">
+                    <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i><span id="periodo-personalizado-label" class="hidden font-mono text-xs"></span>
+                </button>
+                <div tabindex="0" class="dropdown-content z-30 card card-compact bg-base-100 shadow-lg border border-base-300 p-3 mt-2 w-60">
+                    <div class="text-xs font-medium mb-2">Período personalizado</div>
+                    <label class="text-xs text-base-content/60" for="periodo-data-inicio">De</label>
+                    <input type="date" id="periodo-data-inicio" class="input input-bordered input-sm w-full mb-2">
+                    <label class="text-xs text-base-content/60" for="periodo-data-fim">Até</label>
+                    <input type="date" id="periodo-data-fim" class="input input-bordered input-sm w-full mb-3">
+                    <button type="button" id="btn-aplicar-periodo-personalizado" class="btn btn-primary btn-sm w-full">Aplicar</button>
+                </div>
+            </div>
+        </div>
+        <a href="/projetos/{{ project.id }}/insights" class="btn btn-sm btn-primary gap-2 js-tooltip-help" data-tip="Abre o Construtor de insights para montar um gráfico com qualquer evento, comparar dois eventos ou quebrar por uma propriedade.">
+            <i data-lucide="chart-line" class="w-3.5 h-3.5"></i> Construtor de insights
+        </a>
+    </div>
+</div>
+
+<div class="flex flex-col md:flex-row md:items-center gap-3">
+    <div class="flex items-center gap-2">
+        <label class="input input-sm input-bordered flex items-center gap-2 md:w-80">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-base-content/40"></i>
+            <input type="text" id="catalogo-busca" class="grow" placeholder="Buscar evento pelo nome" autocomplete="off">
+        </label>
+        <i data-lucide="circle-help" class="js-tooltip-help w-3.5 h-3.5 text-base-content/40 flex-shrink-0" data-tip="Mostra só os eventos cujo nome contém o texto digitado (sem diferenciar maiúsculas). A busca roda quando você para de digitar e também encontra eventos que ficaram fora dos 50 mais frequentes."></i>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap text-xs text-base-content/60">
+        <span class="flex items-center gap-1.5 js-tooltip-help cursor-help" data-tip="Marco: o evento é usado como fase em pelo menos um funil deste projeto — é um marco de negócio (ex: cadastro, checkout, pagamento). Se o evento também começar com int_, a tag Marco prevalece."><span class="badge badge-sm badge-success">Marco</span> fase de funil</span>
+        <span class="flex items-center gap-1.5 js-tooltip-help cursor-help" data-tip="Interação: o nome começa com o prefixo int_ (convenção do Argos para eventos comportamentais que não são fase de funil, ex: int_abriu_faq, int_voltar_topo)."><span class="badge badge-sm badge-secondary">Interação</span> prefixo <code class="font-mono">int_</code></span>
+        <span class="flex items-center gap-1.5 js-tooltip-help cursor-help" data-tip="Automático: gerado pelo próprio SDK do Argos, sem código seu — pageview (página vista), rage_click (cliques repetidos de frustração) e js_error (erro de JavaScript)."><span class="badge badge-sm badge-warning">Automático</span> gerado pelo SDK</span>
+        <span class="flex items-center gap-1.5 js-tooltip-help cursor-help" data-tip="Sem tag: o evento não é fase de funil, não começa com int_ e não é gerado pelo SDK. Não é um erro, mas é um sinal para revisar se o nome segue a convenção de instrumentação."><span class="badge badge-sm badge-ghost">sem tag</span> não classificado</span>
+    </div>
+</div>
+
+<div id="catalogo-aviso" class="text-xs text-base-content/50 hidden"></div>
+
+<div id="catalogo-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div class="text-sm text-base-content/50 py-4">Carregando…</div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js_config %}
+<script src="/js/tracking/event-catalog.js"></script>
+{% endblock %}
